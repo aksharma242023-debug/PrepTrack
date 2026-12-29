@@ -27,7 +27,7 @@ async function loadPdfJs() {
   return pdfjs;
 }
 
-async function extractPdf(pdfjs, file) {
+async function extractPdf(pdfjs, file, active = () => true) {
   const task = pdfjs.getDocument({
     data: new Uint8Array(await file.arrayBuffer()),
     cMapUrl: new URL("cmaps/", pdfBase).href,
@@ -42,11 +42,21 @@ async function extractPdf(pdfjs, file) {
   try {
     const pdf = await task.promise;
     for (let number = 1; number <= pdf.numPages; number += 1) {
+      if (!active()) throw new Error("Import closed.");
       const page = await pdf.getPage(number);
       const rows = pdfRows((await page.getTextContent()).items);
       const text = rows.map(pdfRowText).join("\n");
-      pages.push({ number, text, rows });
-      if (!text.trim()) warnings.push(`${file.name}, page ${number}: no selectable text. This may be a scanned page; OCR is not supported.`);
+      let hasImage = false;
+      if (text.trim() && text.length < 150) {
+        const operators = await page.getOperatorList();
+        hasImage = operators.fnArray.some(op => op === pdfjs.OPS.paintImageXObject || op === pdfjs.OPS.paintInlineImageXObject);
+      }
+      if (needsRecognition(text, hasImage)) {
+        pages.push({ ...await scanPdfPage(page), number });
+      } else {
+        pages.push({ number, text, rows, done: true, selectable: true });
+        page.cleanup();
+      }
     }
   } finally {
     await task.destroy();
@@ -218,30 +228,11 @@ async function readImportFiles(files) {
   const run = ++importRun;
   importReview.hidden = true;
   importStatus.textContent = "Extracting text…";
-  let pdfjs;
-  try {
-    pdfjs = await loadPdfJs();
-  } catch {
-    if (run !== importRun) return;
-    importStatus.textContent = "PDF.js could not start. Open PrepTrack through its local server, or use the plain-text option below.";
-    return;
-  }
-
-  const sources = [];
-  const errors = [];
-  for (const file of files) {
-    if (run !== importRun) return;
-    try {
-      sources.push(await extractPdf(pdfjs, file));
-    } catch (error) {
-      errors.push(`${file.name}: ${describePdfError(error)} Try another file or paste selectable text.`);
-    }
-  }
+  importFiles.value = "";
+  const { sources, errors } = await readDocuments(files, false, () => run === importRun);
   if (run !== importRun) return;
-  showPreview(sources, errors);
-  importStatus.textContent = sources.some((source) => source.pages.some((page) => page.text))
-    ? "Text extracted. Review the draft before importing."
-    : "No selectable text was imported. Try another PDF or paste plain text.";
+  if (sources.length) showPreview(sources, errors);
+  importStatus.textContent = sources.length ? "Review the draft before importing." : errors.join(" ") || "Import cancelled.";
 }
 
 function openImport(location) {
@@ -256,6 +247,7 @@ function openImport(location) {
 }
 
 function closeImport() {
+  if (scanDialog.open) closeScan(false);
   importRun += 1;
   importDialog.close();
   draftSubjects = [];
@@ -285,6 +277,7 @@ importDialog.addEventListener("keydown", (event) => {
     closeImport();
   }
 });
+document.querySelector("#syllabus-camera").onclick = () => cameraInput(readImportFiles);
 importFiles.addEventListener("change", () => readImportFiles([...importFiles.files]));
 document.querySelector("#parse-text").addEventListener("click", () => {
   if (!textInput.value.trim()) {

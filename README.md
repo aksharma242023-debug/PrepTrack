@@ -1,6 +1,6 @@
 # PrepTrack
 
-PrepTrack is a semester preparation website for university students. Version 0.5.2 builds a Must-Do question bank from your saved previous papers and tracks preparation separately for each exam. PrepTrack uses HTML, CSS, and plain JavaScript with no accounts or backend. Its only application dependency is the bundled PDF.js library.
+PrepTrack is a semester preparation website for university students. Version 0.5.3 reads English text from photographs and scans. PrepTrack uses HTML, CSS and plain JavaScript with no accounts or backend. PDF.js and Tesseract.js run locally.
 
 ## Run locally
 
@@ -8,7 +8,7 @@ PrepTrack is a semester preparation website for university students. Version 0.5
 2. Otherwise serve this project folder with a static server, such as VS Code Live Preview. If Python is already installed, run `py -m http.server 3000 --bind 127.0.0.1` from the project folder on Windows (or use `python3` instead of `py` on macOS/Linux). Open `http://127.0.0.1:3000/index.html`. Don't run a second server on port 3000 if one is already running.
 3. Enter your programme, semester, and academic session, then select **Create workspace**. Your name, initial subjects, and dates are optional. **Explore demo** opens temporary example data without saving it.
 
-Opening the HTML file directly still works for manual editing and plain-text import. Serve it over localhost for PDF import: browsers can block loading PDF.js modules and workers from `file://`. No network connection is needed once the local server is running.
+Opening the HTML file directly still works for manual editing and plain-text import. Use the local server for PDFs and photos. Browsers may block loading modules and workers from `file://`. No network connection is needed once the local server is running.
 
 If you're moving from a file URL, `localhost`, or another port, use **Download workspace backup** in Settings at the old address, then **Restore workspace backup** on the setup screen at the new address. Restoration is available only before creating a workspace and asks for confirmation. The backup contains your academic data and should be kept private.
 
@@ -42,9 +42,21 @@ Use **Merge with** and **Merge questions** to prepare two groups together. Both 
 
 Edits retaining the same question ID keep preparation. New matching variants inherit progress unless a prior split makes the match ambiguous. If the last source disappears after removal or replacement, open **Archived preparation** below the list. Archived entries remain available to read or copy and are excluded from progress. A replacement has fresh question IDs, so check archived notes before preparing the replacement. Resetting a workspace also removes its archive.
 
+## Import photographs or scanned PDFs
+
+1. In **Previous Papers → Add papers**, select all the JPEG, PNG or WebP pages of one exam together. Each selected PDF is a separate paper. Use **Take a photo** for the rear-camera picker where supported. If the browser opens a file picker instead, select a saved photo. Syllabus import accepts the same file types.
+2. In **Review pages**, select a thumbnail and use **Move earlier**, **Move later**, **Remove page** or **Add another page**. Rotate a spread upright before choosing **Split left / right**. The split is at the centre of the visible area. For an off-centre fold, crop the edges first or add the same image twice and crop each side separately.
+3. **Crop edges** trims percentages of the current image. Compare the original and processed preview. The contrast checkbox controls which image OCR reads. Check framing before typing corrections, as changing the image clears that page’s reading after confirmation.
+4. Choose **Extract text**. Each page is processed in order. **Cancel** stops the running worker and retains completed pages in the open dialog. Retry a failed page or type its text. The percentage shows job progress only. Review flagged words, question numbers, marks, formulas, indentation and MCQ options. Select each page to edit the text before parsing.
+5. Choose **Review questions**. Expand **Compare with source pages** to see the source while checking the draft. Edit fields, split or merge questions, and remove non-question material. Check the year, session and maximum marks. **Confirm and save papers** stores the reviewed records. Discarding the import leaves your saved papers unchanged.
+
+Selectable PDF pages bypass recognition. A mixed PDF can contain both selectable text and scanned pages. Short headers and page numbers on a scan are not always reliable indicators of readable text. Incorrect OCR or reading order can require manual correction. For a bad PDF text layer, import photos of the affected pages or paste corrected text. Password-protected documents require an accessible copy or pasted text.
+
+Exact duplicates in the same subject, exam, year and session are blocked. Substantial overlap in question wording can trigger a second check. Inspect suspected duplicates before continuing. Different OCR errors can defeat this check. Replacing a paper creates new question IDs. Use **Reanalyse paper** to refresh matching while preserving manual decisions.
+
 ## Analyse previous papers
 
-1. In **Previous Papers**, select a theory subject and Mid-Sem or End-Sem. Choose **Add papers** and select PDF files, paste question text, or add a paper and its questions manually.
+1. In **Previous Papers**, select a theory subject and Mid-Sem or End-Sem. Choose **Add papers** and select PDFs or photos, paste question text, or add a paper and its questions manually.
 2. Review the detected year, session, and maximum marks. Expand a main question to inspect its parts. MCQ options and internal tasks stay in their parent records. If a boundary is wrong, place the cursor inside the question text and choose **Split at cursor**, or use **Merge with previous question**. Check fields against **Original extracted text**.
 3. Strong matches are linked automatically and labeled. Open **Review topic matches** to see supporting words, confirm individual links, remove unwanted links, or select another topic. **Confirm automatic matches** converts automatic links in the drafts to manually confirmed links.
 4. **Confirm and save papers**. Frequency, distribution, and known marks appear immediately from automatic and confirmed links. Open **Questions Needing Your Help** for uncertain or unmatched questions. **Check automatic matches** is optional and starts collapsed. Suggested totals stay separate from the dashboard.
@@ -77,20 +89,32 @@ Frequency is the number of **distinct papers** containing at least one automatic
 
 Unit totals use automatic and confirmed syllabus links, not printed unit labels. A question is counted only once per linked unit, even if it links to several topics in that unit. A question linked to different units contributes to each unit's row, so rows should not be summed. Unknown marks are excluded from mark totals; explicitly stated zero marks are retained.
 
-PDF extraction uses line coordinates, question hierarchy, and explicit instructions to distinguish main questions, subparts, marks, Bloom labels, and nested material. **Offered marks** add the marks of saved question records, including optional parts; **maximum attemptable marks** are taken from the printed maximum or supplied by the reviewer. If the maximum isn't stated, it stays unknown. The DBMS End-Semester 2026–27 fixture was verified at 25 records (10 MCQs, 15 long-answer parts), 140 offered marks, and 100 maximum attemptable marks. Unusual layouts, multi-column papers, and some wrapped instructions may still require editing. Scanned or protected PDFs need usable pasted text or manual entry.
+PDF extraction uses line coordinates, question hierarchy, and explicit instructions to distinguish main questions, subparts, marks, Bloom labels, and nested material. **Offered marks** add the marks of saved question records, including optional parts; **maximum attemptable marks** are taken from the printed maximum or supplied by the reviewer. If the maximum isn't stated, it stays unknown. An earlier text-PDF check of the DBMS End-Semester 2026–27 fixture recorded 25 records (10 MCQs, 15 long-answer parts), 140 offered marks, and 100 maximum attemptable marks. Unusual layouts, multi-column papers, and some wrapped instructions may still require editing. The historical DBMS counts are separate from the synthetic OCR checks below.
 
 ## Import a syllabus
 
-1. Select **Import syllabus** during setup or in **Subjects**. Choose one combined semester PDF or select several subject PDFs. You can also open **Paste plain text instead**.
+1. Select **Import syllabus** during setup or in **Subjects**. Choose photos, one combined semester PDF or several subject PDFs. You can also open **Paste plain text instead**.
 2. Compare the detected counts and editable preview with **Original text**. Review warnings, which can include unassigned lines or pages without selectable text. Edit subject names, codes, type, section titles, numbers, duration, or the topic lists. Source semester is informational and never changes your workspace semester. Uncheck subjects and sections you don't want; delete individual topic lines to omit them.
 3. For an unnamed section, enter a subject name or choose an existing subject from **Assign to subject**. Use **Split into a new subject** to move a unit out of an ambiguous section. **Review unassigned text** lets you edit unrecognised lines and send only the lines you keep to a section. You can also add blank subjects or units to the preview.
 4. Select **Confirm import**. Imports made during setup are staged until **Create workspace**. For existing workspaces, the import adds missing records without editing existing names, codes, dates, exam scopes, or topic completion. It skips matching topics within a unit; conflicting subject matches must be resolved in the preview.
 
 The parser recognises labelled headings such as `Subject: Data Structures | CS201`, `Course Name: Discrete Mathematics`, and code-title lines like `CS201 - Data Structures`. It understands Arabic and Roman unit numbers. For tables headed **Unit** or **Experiment**, **Topic** or **Description**, and **Duration** or **Hours**, PDF coordinates help reconstruct rows and keep teaching hours separate from syllabus content. Theory lists are split at clear separators outside parentheses; experiment descriptions stay together. Suggested missing numbers require explicit acceptance, and duplicate or conflicting practical descriptions remain separate for review.
 
-PDF text does not reliably preserve a document's visual hierarchy. Unfamiliar tables, missing duration columns, unusual wrapping, or unlabelled subject boundaries may need plain-text import or manual correction. Word joining is inferred from the space available in the title column, so compare reconstructed titles with the source. Image-only/scanned pages and password-protected or unreadable PDFs are not supported. Original text and PDF files are not stored in LocalStorage; only confirmed syllabus records are stored.
+PDF text does not reliably preserve a document's visual hierarchy. Unfamiliar tables, missing duration columns, unusual wrapping, or unlabelled subject boundaries may need plain-text import or manual correction. Word joining is inferred from the space available in the title column, so compare reconstructed titles with the source. OCR supplies plain text for scans. Table columns may need to be reconstructed manually. Original text and PDF files are not stored in LocalStorage; only confirmed syllabus records are stored.
 
 PDF extraction uses locally bundled [Mozilla PDF.js 6.5.438](./vendor/pdfjs/VERSION.txt) with its worker and text resources. The [Apache 2.0 licence](./vendor/pdfjs/LICENSE) and the bundled resource licences are included. There are no runtime CDN calls or document uploads.
+
+### How local text recognition works
+
+Optical character recognition (OCR) turns pixels into editable characters. The browser applies available camera orientation metadata. PDF.js respects PDF rotation. Manual rotation covers images without reliable orientation. PrepTrack scales the visible region to at most 2,600 pixels on its longer side. Optional grayscale and contrast processing use a blurred copy to estimate the paper background and reduce shadows. Tesseract can correct small skew. It cannot reliably recover missing characters, handwritten text, diagrams, programming layout or mathematical notation.
+
+A Web Worker runs the recognition engine in a separate browser thread. JavaScript uses `await` to wait for each page before starting the next one, leaving the controls usable. The browser loads one local OCR worker, a compatible WebAssembly core and the English model only when recognition is requested. The worker is terminated at completion or cancellation. Original images, OCR diagnostics and raw page text are temporary. Only confirmed paper or syllabus records go into browser storage.
+
+Bundled versions are Tesseract.js 6.0.1 and tesseract.js-core 6.1.2 (Apache-2.0), plus the English data package 1.0.0 (MIT package metadata). See [OCR files, licences and integrity values](./vendor/tesseract/NOTICE.md).
+
+### Stage C verification
+
+In an isolated Edge session, four synthetic WebP pages with a pink background and uneven lighting took 9.012 seconds for the OCR batch. Six Roman labels needed automatic repairs and were flagged. The reviewed parsing result matched all 25 expected subparts, including stems, options and marks, with 140 offered and 100 maximum marks. This synthetic result is specific to the generated input. Genuine DBMS photographs and verified transcription were unavailable. No physical phone, target-laptop performance or peak-memory measurement was verified. See [HANDOVER.md](./HANDOVER.md) for details.
 
 ## How the data works
 
@@ -120,6 +144,9 @@ The workspace is stored only in that browser profile and at that site address (o
 | [editors.js](./editors.js) | Builds the editing forms and applies validated changes to the workspace. |
 | [syllabus.js](./syllabus.js) | Detects subject and unit headings and merges reviewed drafts without replacing existing records. |
 | [pdf-layout.js](./pdf-layout.js) | Reconstructs text rows from PDF coordinates and recognises syllabus tables. |
+| [ocr.js](./ocr.js) | Validates input, runs the local worker, checks readings and joins pages. |
+| [image-pages.js](./image-pages.js) | Renders scanned pages and manages orientation, crop, splitting and contrast. |
+| [image-import.js](./image-import.js) | Shares page review, retry and cancellation between the two importers. |
 | [import.js](./import.js) | Loads PDF.js, extracts page text, and runs the editable import preview. |
 | [papers.js](./papers.js) | Parses question text, validates paper records and calculates previous-paper statistics. |
 | [question-bank.js](./question-bank.js) | Groups original variants and computes rank, filters and totals. |
@@ -130,12 +157,12 @@ The workspace is stored only in that browser profile and at that site address (o
 | [paper-dashboard.js](./paper-dashboard.js) | Turns existing analysis results into the overview, charts, and searchable topic tables. |
 | [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
-Version 0.5.2 does not include OCR, smart study planning, or AI integration.
+Version 0.5.3 includes English OCR. Study planning and external AI services are outside this version.
 
 ## Run regression tests
 
 From the project root, run `node --test` with Node.js 22 (verified on 22.23.2). No npm packages or server are required for the tests. Node.js is optional for using PrepTrack.
 
-The [tests](./tests/) load the existing scripts in an isolated JavaScript context and use synthetic records. They check workspace validation, older backup fields, exam scopes, syllabus merging, PDF row and table parsing, question extraction, matching decisions, marks, priority ranking, question grouping, manual corrections and persistence after paper changes. To run one file, use `node --test tests/ranking.test.js`.
+The [tests](./tests/) load the existing scripts in an isolated JavaScript context and use synthetic records. They check workspace validation, older backup fields, exam scopes, syllabus merging, PDF row and table parsing, question extraction, matching decisions, marks, priority ranking, question grouping, manual corrections, persistence after paper changes, image validation, OCR cleanup and retry logic. To run one file, use `node --test tests/ranking.test.js`.
 
 Browser checks are separate. Use a fresh profile or a disposable local origin and verify the setup screen is empty before testing. See [HANDOVER.md](./HANDOVER.md) for the checklist and the limits of the latest verification. Keep real student backups, personal notes, photographs and exam documents outside the served project folder and Git. Only commit synthetic test data.

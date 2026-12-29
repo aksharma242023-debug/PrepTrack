@@ -12,6 +12,9 @@
   <script src="editors.js" defer></script>
   <script src="syllabus.js" defer></script>
   <script src="pdf-layout.js" defer></script>
+  <link rel="stylesheet" href="image-import.css">
+  <script src="ocr.js" defer></script>
+  <script src="image-pages.js" defer></script>
   <script src="import.js" defer></script>
   <script src="papers.js" defer></script>
   <script src="matching.js" defer></script>
@@ -21,6 +24,7 @@
   <script src="question-bank.js" defer></script>
   <script src="question-bank-ui.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="image-import.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -36,7 +40,7 @@
       <a href="#papers"><span aria-hidden="true">▤</span>Previous Papers</a>
       <a href="#settings"><span aria-hidden="true">⚙</span>Settings</a>
     </nav>
-    <p class="version">Version 0.5.2</p>
+    <p class="version">Version 0.5.3</p>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -275,16 +279,17 @@
       <button class="button" id="close-paper-editor" type="button">Close</button>
     </div>
     <div id="paper-inputs">
-      <label class="field">Question paper PDFs
-        <input type="file" id="paper-files" accept=".pdf,application/pdf" multiple>
+      <label class="field">Question paper PDFs or photographs
+        <input type="file" id="paper-files" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
       </label>
+      <button class="link-button" id="paper-camera" type="button">Take a photo</button>
       <details id="paper-paste">
         <summary>Paste question paper text</summary>
         <label class="field">Question paper text <textarea id="paper-text" rows="5"></textarea></label>
         <button class="button" id="parse-paper-text" type="button">Preview pasted text</button>
       </details>
       <button class="link-button" id="new-manual-paper" type="button">Add a paper manually</button>
-      <p class="field-hint">Files stay on this device. Scanned pages require pasted or manually entered text; OCR is not supported.</p>
+      <p class="field-hint">Select all photos of one paper together. Each PDF is a separate paper. English text recognition runs on this device.</p>
     </div>
     <p id="paper-input-status" role="status"></p>
     <ul id="paper-input-warnings" hidden></ul>
@@ -320,11 +325,12 @@
       <h2 id="import-title">Import syllabus</h2>
       <button class="button" id="close-import" type="button">Close</button>
     </div>
-    <p class="field-hint">Choose one combined PDF or several subject PDFs. Files are processed on this device.</p>
+    <p class="field-hint">Choose PDFs or photos. Photos form one document. Check scanned tables carefully after text recognition.</p>
     <div class="import-controls">
-      <label class="field">Syllabus PDFs
-        <input id="syllabus-files" type="file" accept=".pdf,application/pdf" multiple>
+      <label class="field">Syllabus PDFs or photographs
+        <input id="syllabus-files" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
       </label>
+      <button class="link-button" id="syllabus-camera" type="button">Take a photo</button>
       <details id="text-fallback">
         <summary>Paste plain text instead</summary>
         <label class="field">Syllabus text
@@ -371,6 +377,59 @@
   </dialog>
 
   <!-- Setup and Settings share the same academic fields. -->
+  <dialog id="scan-dialog" aria-labelledby="scan-heading">
+    <div class="import-heading">
+      <h2 id="scan-heading">Review pages</h2>
+      <button type="button" id="scan-close" class="link-button">Discard</button>
+    </div>
+    <p class="field-hint">Arrange pages in reading order. Check rotation, crop and text before continuing.</p>
+    <fieldset id="scan-tools">
+      <div id="scan-pages" aria-label="Document pages"></div>
+      <div class="row-actions">
+        <button type="button" class="button" id="scan-add">Add another page</button>
+        <button type="button" class="link-button" id="scan-camera">Take a photo</button>
+        <input type="file" id="scan-files" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        <button class="link-button" id="scan-back">Move earlier</button>
+        <button class="link-button" id="scan-next">Move later</button>
+        <button class="link-button danger" id="scan-remove">Remove page</button>
+      </div>
+      <div class="scan-pair">
+        <div id="scan-image">
+          <div id="scan-preview"></div>
+          <div class="row-actions">
+            <button class="link-button" id="scan-left">Rotate left</button>
+            <button class="link-button" id="scan-right">Rotate right</button>
+            <button class="link-button" id="scan-split">Split left / right</button>
+          </div>
+          <details>
+            <summary>Crop edges</summary>
+            <p class="field-hint">Trim a percentage from each visible edge.</p>
+            <div id="scan-crop"></div>
+            <button class="link-button" id="scan-trim">Apply crop</button>
+            <button class="link-button" id="scan-reset">Reset crop</button>
+          </details>
+          <label class="choice"><input id="scan-enhance" type="checkbox">Enhance contrast for OCR</label>
+          <button class="link-button" id="scan-compare">Show original</button>
+        </div>
+        <div>
+          <label class="field"><span id="scan-page-label"></span>
+            <textarea id="scan-text" rows="12" spellcheck="false" placeholder="Extract text or type this page manually"></textarea>
+          </label>
+          <p class="field-hint">Check numbers, symbols, marks and code. Editing a page’s text keeps it out of the next batch.</p>
+          <p id="scan-warning" class="notice" hidden></p>
+          <button class="link-button" id="scan-retry">Retry this page</button>
+        </div>
+      </div>
+    </fieldset>
+    <p id="scan-status" role="status"></p>
+    <progress id="scan-progress" max="100" hidden aria-label="Extraction progress"></progress>
+    <div class="row-actions">
+      <button class="button primary" id="scan-read">Extract text</button>
+      <button class="button" id="scan-stop" hidden>Cancel</button>
+      <button class="button primary" id="scan-use" hidden>Review questions</button>
+    </div>
+  </dialog>
+
   <template id="academic-template">
     <fieldset>
       <legend>Academic details</legend>

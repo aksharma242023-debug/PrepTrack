@@ -2,7 +2,7 @@
 
 ## Version and status
 
-**v0.5.2 · Stage B complete.** Stop for student review before Stage C. On local `master`, run `git log -4 --oneline` to find the Stage B checkpoint above Stage A (`207667e`), Stage 0 (`b11bec3`) and v0.4.4 (`a581f84`). No publishing is authorised. The student reported personally confirming two DBMS questions in Stage A. No student workspace was used for Stage B tests.
+**v0.5.3 · Stage C complete.** Stop for student review before Stage D. Use `git log -2 --oneline` on local `master` for the Stage C checkpoint and its parent `f54e964` (Stage B). Earlier checkpoints include Stage A `207667e` and Stage 0 `b11bec3`. No publishing is authorised. Testing used disposable browser profiles and synthetic material only.
 
 The workspace remains schema 1. Existing saved links stay unchanged on load. Use **Manage Question Papers → Reanalyse paper** to recalculate automatic links. The matcher preserves manual decisions, including rejected links.
 
@@ -28,14 +28,18 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 | [question-bank.js](./question-bank.js) | Question signatures, grouping, ranking, scope, filters and progress calculations. |
 | [preparation.js](./preparation.js) | Optional record validation, merge, split, archive and synchronisation. |
 | [question-bank-ui.js](./question-bank-ui.js) | Must-Do controls and lazy creation of details. [question-bank.css](./question-bank.css) styles the bank and subject tabs. |
+| [image-import.js](./image-import.js) | Shared review dialog and job lifecycle. Load after app.js for the existing UI helpers. [image-import.css](./image-import.css) supplies responsive styles. |
+| [image-pages.js](./image-pages.js) | Temporary bitmaps, crop coordinates, split, rotation, resizing, scanned PDF rendering and contrast. |
+| [ocr.js](./ocr.js) | Input validation, OCR worker protocol, sequential queue, text cleanup, duplicate warning and label checks. |
+| [vendor/tesseract/](./vendor/tesseract/NOTICE.md) | Tesseract.js 6.0.1 worker and core 6.1.2 (Apache-2.0), English model package 1.0.0 (MIT package metadata), licence and attribution. |
 | [vendor/pdfjs/](./vendor/pdfjs/) | Local PDF.js 6.5.438, worker, resources, and licence. |
 
 ## Working features
 
 - Set up a semester, explore the temporary demo, edit settings, and manage theory subjects, practicals, units, topics, and completion. Bulk text entry is available.
 - Track Mid-Sem and End-Sem start dates and paper dates. Each exam has its own unit scope and uses the same syllabus and completion records.
-- Import syllabuses from text-readable PDFs or pasted text. Review and edit the draft, assign unrecognised text, and merge confirmed additions while preserving existing completion and exam settings.
-- Import previous papers from PDFs, pasted text, or manual entry. Review extracted question parts, options, tasks, and marks. Confirm, correct, or remove topic matches. View, edit, reanalyse, replace, or delete papers from **Manage Question Papers**.
+- Import syllabuses from photographs, PDFs or pasted text. Review and edit the draft, assign unrecognised text, and merge confirmed additions while preserving existing completion and exam settings.
+- Import previous papers from photographs, PDFs, pasted text, or manual entry. Review extracted question parts, options, tasks, and marks. Confirm, correct, or remove topic matches. View, edit, reanalyse, replace, or delete papers from **Manage Question Papers**.
 - See historical coverage, question counts by unit, and three independently expandable topic tables. Search and unit filters apply to the tables. **Questions Needing Your Help** prioritises uncertain and unmatched questions, with optional verification of automatic links.
 - **Must-Do Questions** groups saved variants per subject and exam with filters, priority and unit views, sources, manual corrections and four statuses. Practicals moved under Subjects. The old `#practicals` URL opens the correct tab.
 - Download a JSON workspace backup from Settings. Restore it from the setup screen before creating a workspace. Workspace reset requires confirmation.
@@ -64,18 +68,30 @@ The app validates JSON before loading or restoring it and prunes references to m
 
 - **Stable IDs.** Exam scopes, papers, and questions refer to IDs. Renaming keeps those references. Splitting a topic carries completion to both parts and keeps the original ID, aliases, and links on the first part. Deleting a topic or unit prunes its links and keeps the question records. Deleting a subject also removes its papers after confirmation.
 - **Separate import actions.** Syllabus import merges reviewed additions. Paper reanalysis recalculates automatic links from the saved questions and current syllabus. Paper replacement changes the extracted question records and their links only after confirmation.
-- **Local document handling.** Both importers reuse the bundled PDF.js worker. Parsing depends on readable text and layout heuristics, and import previews allow corrections before saving.
+- **Local document handling.** Both importers share the bundled PDF.js and Tesseract.js workers. Parsing depends on readable text and layout heuristics, and import previews allow corrections before saving.
 - **Rule-based matching.** Matching uses normalised stems and internal tasks, aliases, abbreviations, and distinctive phrases. It excludes MCQ distractors and keeps uncertain suggestions separate. The question overview assigns each question one status. A manually confirmed link takes precedence over an automatic match for that overview count.
 - **Counting and ranking.** Coverage and frequency include confirmed and automatic links. `×N` counts linked questions and `↑N` counts distinct papers. Rank sorts by distinct papers, then linked questions, then the sum of known marks, with topic name as the final comparison. Each question counts once per linked unit and can count in several different units. Ranking describes historical papers.
 - **Marks and derived views.** Offered marks include known marks on optional questions. The maximum attemptable marks come from the paper or reviewer. Analysis is computed from saved records and cached per subject and exam during rendering. Totals and rankings refresh when the workspace changes.
 
 ## Known bugs and limitations
 
-- The v0.4.4 verification recorded no blocking dashboard defect. Import heuristics can still misread unfamiliar multi-column layouts, split words, missing duration columns, or wrapped instructions. Review the preview against the original. Image-only, protected, and unreadable PDFs require pasted text or manual entry.
+- The v0.4.4 verification recorded no blocking dashboard defect. Import heuristics can still misread unfamiliar multi-column layouts, split words, missing duration columns, or wrapped instructions. Review the preview against the original. English scans use local OCR. Protected or unreadable PDFs may need photos or manually entered text.
 - Matching is heuristic and can miss synonyms or suggest imperfect links. Use aliases and **Questions Needing Your Help** for corrections. Fewer than three papers triggers a small-sample warning while keeping the analysis available.
 - Unit marks can overlap across units when a question has links to more than one unit. Unknown marks are excluded from totals. Each paper has its own maximum attemptable marks.
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
+
+## Stage C verification and handoff
+
+- Stage B was clean at `f54e964` and all 49 prior tests passed before implementation. The full Node suite now has 63 passing tests, including 14 [OCR tests](./tests/ocr.test.js). Browser-only checks ran separately with a temporary Edge driver outside Git.
+- `readDocuments` groups a selection of photos as one source. Each PDF remains separate. `extractPdf` first tries the selectable text layer. Blank pages and image-backed short headers go to `scanPdfPage`. A wholly selectable paper keeps the original layout parser. Mixed documents pass reviewed page text in order, so they lose coordinate-based table and indentation hints.
+- Page edits use fractional crops after EXIF and PDF orientation, followed by manual quarter turns. Split uses the visible midpoint. The longest OCR side is capped at 2,600 pixels. Optional grayscale contrast uses a reduced background copy to compensate for shadows. Automatic skew adjustment is enabled. For missing or incorrect orientation metadata, check and rotate manually. A full source image may still be decoded before scaling. Many camera photos or scans can consume substantial memory.
+- `localReader` starts a single worker on demand and follows the pinned Tesseract.js worker messages. Recheck the protocol on dependency upgrades. Only the selected SIMD or fallback core and local English model are needed. `recognizePages` uses asynchronous calls in sequence. Cancellation terminates the worker, skips late responses and keeps completed text. Retry commits only a successful replacement. Canvas buffers and bitmaps are released after processing. Files, thumbnails and OCR flags stay with the draft until it is closed.
+- `reconstructPages` preserves the raw draft separately, joins wrapped text and flags suspicious readings. The existing paper parser, draft editor and save path handle confirmation, matching and preparation synchronization. Exact same-sitting duplicates are blocked. A word-overlap heuristic prompts for similar papers. It cannot identify every OCR duplicate. No schema changes.
+- A synthetic four-page WebP reference used five main questions, ten two-mark MCQs, fifteen eight-mark long answers, pink paper and a lighting gradient. The first 8.662-second run found 19 subparts. Four (ii) and two (iii) labels read as (if) and (iif) merged six subparts into prior answers. Two detected records had incorrect marks. Added a sequence and question-word check, with a visible warning for each correction.
+- The same pages took 9.012 seconds on the rerun in an isolated Windows Edge profile. Comparing number, subpart, text, options and marks against the generated reference yielded 25/25 exact records, ten MCQs, 140 offered marks and 100 maximum. No missing records, incorrect splits, incorrect marks or manual text corrections remained. The raw OCR had six label errors. This fixture informed the fix and is not an independent accuracy sample. No character error rate was measured. The timer covered extraction through queue completion, excluding human review.
+- Earlier successful checks included a reordered PNG and rotated JPEG pair saved as one paper, a mixed PDF duplicate, isolation of a corrupt image, retrying only that page and backup restoration. After resumption, focused checks covered native PDF bypass, mixed PDF text correction, a scanned PDF through the real worker, original/processed comparison, cropping and reset, cancelled retry, editable draft confirmation, automatic matches, dashboard and Must-Do integration, syllabus preview and a clean JSON round trip. Desktop 1366 × 768 and mobile-width 375 × 768 checks used headless Edge. The narrow dialog measured 305 pixels with no horizontal overflow. The camera picker requested the rear camera and regular file selection remained available. No physical camera capture was verified.
+- The genuine CS33204 paper photographs and verified transcription were unavailable. When supplied, keep them outside the served folder and Git. Benchmark separately against the transcription, comparing source labels, option boundaries, marks, text errors, time and corrections. No Ryzen 5 5300U or 8 GB peak-memory result is claimed. Use an isolated origin and browser profile. Do not load or reset the student's workspace.
 
 ## Stage B verification and handoff
 
@@ -107,7 +123,7 @@ The app validates JSON before loading or restoring it and prunes references to m
 
 1. **A complete.** Matching and unit-aware verification shipped locally. Never infer a unit from a question number unless the student has confirmed the exam pattern. Preserve confirmed and rejected links.
 2. **B complete.** Must-Do Questions and the practical tab are implemented. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
-3. **C** Add local, on-demand OCR and image review. Measure against authorised original photos and paper text. Evaluate memory and speed on a Ryzen 5 laptop with 8 GB RAM.
+3. **C complete.** Local English OCR and page review are implemented. Genuine photo and target-hardware verification remain outstanding.
 4. **D** Support single sessions and multi-day plans based on exam dates and daily available study time. Respect each time budget.
 5. **E** Integrate the dashboard, browser printing and usability improvements. Keep the interface compact, use student-friendly wording and prioritise working features.
 

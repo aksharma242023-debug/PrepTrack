@@ -169,9 +169,9 @@ function parsePaperQuestions(raw, layout) {
     const line = item.text;
     if (!line || item.header || /^(?:page\s+\d|\d+\s*\/\s*\d+$|copyright\b)/i.test(line)) continue;
     const unit = line.match(/^unit\s*[-:]?\s*([ivxlcdm]+|\d+)\s*[:. -]*$/i);
-    if ((structured || hasExamHeader) && index < headerEnd && headerEnd !== lines.length && !unit) continue;
-    if (!current && /^(?:\d+[.)]\s*)?(?:do not write\b|students (?:must|are expected)\b|this question paper consists\b|note\s*:\s*bl\b)/i.test(line)) continue;
     const heading = line.match(/^(?:section|part)\s*[-:]?\s*([a-z]|[ivxlcdm]+|\d+)\s*(?:[:–—.-]\s*.*)?$/i);
+    if ((structured || hasExamHeader) && index < headerEnd && headerEnd !== lines.length && !unit && !heading) continue;
+    if (!current && /^(?:\d+[.)]\s*)?(?:do not write\b|students (?:must|are expected)\b|this question paper consists\b|note\s*:\s*bl\b)/i.test(line)) continue;
     if (heading || unit) {
       addCurrent();
       parent = "";

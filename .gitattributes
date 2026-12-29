@@ -1,0 +1,6 @@
+# Preserve upstream OCR bytes across Windows and Unix checkouts.
+vendor/tesseract/*.js binary
+vendor/tesseract/*.gz binary
+# The upstream Apache licence ends with an extra blank line.
+vendor/tesseract/LICENSE -text whitespace=-blank-at-eof
+vendor/tesseract/*.LICENSE.txt -text

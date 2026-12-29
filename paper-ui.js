@@ -350,7 +350,7 @@ function openPaperEditor(paper, questionId, replacing = false, returnKey = null)
   document.querySelector("#paper-text").value = "";
   document.querySelector("#paper-paste").open = false;
   document.querySelector("#paper-inputs").hidden = !!paper && !replacing;
-  paperFiles.multiple = !replacing;
+  paperFiles.multiple = true;
   document.querySelector("#paper-editor-title").textContent = replacing ? "Replace previous paper" : "Review previous papers";
   paperSaveButton.textContent = replacing ? "Confirm replacement" : "Confirm and save papers";
   document.querySelector("#paper-match-filter").value = "all";
@@ -707,6 +707,7 @@ function renderPaperDrafts() {
       card.append(element("p", "The detected subject code or exam does not match this destination. Review it before saving.", "notice"));
     }
     for (const warning of draft.warnings) card.append(element("p", warning, "field-hint"));
+    if (draft.pages) card.append(scanSources(draft.pages));
     if (draft.raw) {
       const raw = element("pre", draft.raw, "paper-source");
       raw.tabIndex = 0;
@@ -743,29 +744,19 @@ async function addPaperFiles(files) {
   paperSaveButton.disabled = true;
   paperWarnings.hidden = true;
   paperStatus.textContent = "Extracting question paper text…";
-  const warnings = [];
+  const { sources, errors: warnings } = await readDocuments(files, true, () => run === paperFileRun);
   const extracted = [];
-  let pdfjs;
-  try {
-    pdfjs = await loadPdfJs();
-  } catch {
-    if (run === paperFileRun) {
-      pendingPaperDrafts = false;
-      paperSaveButton.disabled = false;
-      paperStatus.textContent = "PDF.js could not start. Use the local server or paste the text instead.";
+  for (const source of sources) {
+    const raw = source.pages.map(page => page.text).join("\n");
+    const result = source.scanned ? reconstructPages(source.pages) : { text: raw, warnings: [] };
+    const draft = newPaperDraft(source.name, result.text, source.scanned ? undefined : paperPdfLines(source));
+    if (source.scanned) {
+      draft.raw = raw;
+      draft.pages = source.pages;
+      draft.warnings.push(...source.warnings, ...result.warnings);
+      if (draft.record.questions.some(q => q.marks === null)) draft.warnings.push("Check questions with missing marks.");
     }
-    return;
-  }
-  for (const file of files) {
-    if (run !== paperFileRun) return;
-    try {
-      const source = await extractPdf(pdfjs, file);
-      warnings.push(...source.warnings);
-      const raw = source.pages.map((page) => page.text).join("\n");
-      if (raw.trim()) extracted.push(newPaperDraft(file.name, raw, paperPdfLines(source)));
-    } catch (error) {
-      warnings.push(`${file.name}: ${describePdfError(error)} Paste or enter its text manually.`);
-    }
+    extracted.push(draft);
   }
   if (run !== paperFileRun) return;
   pendingPaperDrafts = false;
@@ -777,7 +768,7 @@ async function addPaperFiles(files) {
   paperWarnings.hidden = !warnings.length;
   paperStatus.textContent = extracted.length
     ? `${quantity(extracted.length, "draft")} added for review. Nothing has been saved.`
-    : "No selectable text was extracted. Try pasting the paper text or entering it manually.";
+    : "No draft added. Choose a file or paste the text.";
   renderPaperDrafts();
 }
 
@@ -829,6 +820,10 @@ function savePaperDrafts() {
       showPaperError("A paper with the same questions already exists for that year and session.");
       return;
     }
+    const possibleDuplicate = next.some(paper => paper.subjectId === record.subjectId && paper.examKey === record.examKey &&
+      paper.year === record.year && normalizePaperText(paper.academicSession) === normalizePaperText(record.academicSession) &&
+      similarPaper(paper, record));
+    if (!sameSitting && possibleDuplicate && !window.confirm("A very similar paper already exists for this year and session. Only save if this is a different paper. Continue?")) return;
     if (!sameSitting && identical.length && !window.confirm("A different exam sitting has identical question text. Save this as a separate paper?")) return;
     next.push(record);
   }
@@ -856,6 +851,7 @@ function savePaperDrafts() {
 }
 
 function closePaperEditor() {
+  if (scanDialog.open) closeScan(false);
   paperFileRun += 1;
   paperEditor.close();
   paperDrafts = [];
@@ -881,6 +877,7 @@ for (const dialog of [paperEditor, paperDetail]) {
     }
   });
 }
+document.querySelector("#paper-camera").onclick = () => cameraInput(addPaperFiles);
 paperFiles.addEventListener("change", () => {
   addPaperFiles([...paperFiles.files]);
   paperFiles.value = "";
