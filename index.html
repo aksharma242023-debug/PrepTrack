@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A semester-based exam preparation dashboard for university students.">
+  <title>Dashboard | PrepTrack</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="sidebar">
+    <a class="wordmark" href="#dashboard">PrepTrack<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="#dashboard" aria-current="page">Dashboard</a>
+      <a href="#mid-sem">Mid-Sem</a>
+      <a href="#end-sem">End-Sem</a>
+      <a href="#subjects">Subjects</a>
+      <a href="#practicals">Practicals</a>
+    </nav>
+    <p class="version">Version 0.1</p>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <div class="workspace-heading">
+      <p>B.Tech CSE <span class="separator" aria-hidden="true">/</span> Semester 3</p>
+      <p>Sample data</p>
+    </div>
+
+    <noscript><p>Enable JavaScript to load the sample data and switch views.</p></noscript>
+
+    <section id="dashboard" aria-labelledby="dashboard-title">
+      <header class="view-heading">
+        <h1 id="dashboard-title" tabindex="-1">Semester overview</h1>
+        <p>Exam dates, subjects, and progress are for demonstration only.</p>
+      </header>
+
+      <section class="content-section" aria-labelledby="exams-title">
+        <h2 id="exams-title">Exams</h2>
+        <div class="exam-grid">
+          <article class="surface exam-card" id="mid-sem-summary">
+            <h3>Mid-Sem</h3>
+            <p class="scope"></p>
+            <div class="exam-stats"></div>
+            <a class="text-link" href="#mid-sem">View Mid-Sem <span aria-hidden="true">&rarr;</span></a>
+          </article>
+          <article class="surface exam-card" id="end-sem-summary">
+            <h3>End-Sem</h3>
+            <p class="scope"></p>
+            <div class="exam-stats"></div>
+            <a class="text-link" href="#end-sem">View End-Sem <span aria-hidden="true">&rarr;</span></a>
+          </article>
+        </div>
+      </section>
+
+      <section class="content-section" aria-labelledby="overview-subjects-title">
+        <div class="section-heading">
+          <h2 id="overview-subjects-title">Subjects</h2>
+          <a class="text-link" href="#subjects">View subjects <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <ul class="surface subject-list" id="dashboard-subjects"></ul>
+      </section>
+    </section>
+
+    <section id="mid-sem" aria-labelledby="mid-sem-title" hidden>
+      <header class="view-heading">
+        <h1 id="mid-sem-title" tabindex="-1">Mid-Sem</h1>
+        <p class="scope"></p>
+      </header>
+      <div class="surface exam-panel exam-stats"></div>
+      <section class="content-section" aria-labelledby="mid-sem-syllabus-title">
+        <h2 id="mid-sem-syllabus-title">Syllabus by subject</h2>
+        <div class="surface syllabus-list"></div>
+      </section>
+    </section>
+
+    <section id="end-sem" aria-labelledby="end-sem-title" hidden>
+      <header class="view-heading">
+        <h1 id="end-sem-title" tabindex="-1">End-Sem</h1>
+        <p class="scope"></p>
+      </header>
+      <div class="surface exam-panel exam-stats"></div>
+      <section class="content-section" aria-labelledby="end-sem-syllabus-title">
+        <h2 id="end-sem-syllabus-title">Syllabus by subject</h2>
+        <div class="surface syllabus-list"></div>
+      </section>
+    </section>
+
+    <section id="subjects" aria-labelledby="subjects-title" hidden>
+      <header class="view-heading">
+        <h1 id="subjects-title" tabindex="-1">Subjects</h1>
+        <p>Sample subjects and unit counts for Semester 3.</p>
+      </header>
+      <ul class="surface subject-list" id="semester-subjects"></ul>
+    </section>
+
+    <section id="practicals" aria-labelledby="practicals-title" hidden>
+      <header class="view-heading">
+        <h1 id="practicals-title" tabindex="-1">Practicals</h1>
+      </header>
+      <p class="surface empty-state">Practical preparation is not included in v0.1.</p>
+    </section>
+  </main>
+
+  <!-- Templates hold markup that JavaScript can copy and fill with sample data. -->
+  <template id="exam-stats-template">
+    <div class="countdown">
+      <p class="countdown-label"></p>
+      <p class="exam-date"><time></time></p>
+    </div>
+    <div class="progress-block">
+      <div class="progress-heading">
+        <span>Syllabus progress</span>
+        <strong class="percentage"></strong>
+      </div>
+      <progress max="100"></progress>
+      <p class="unit-count"></p>
+    </div>
+  </template>
+
+  <template id="subject-row-template">
+    <li class="subject-row">
+      <div>
+        <span class="subject-code"></span>
+        <strong class="subject-name"></strong>
+      </div>
+      <span class="unit-count"></span>
+    </li>
+  </template>
+
+  <template id="syllabus-subject-template">
+    <details class="syllabus-subject">
+      <summary>
+        <span class="subject-name"></span>
+        <span class="unit-count"></span>
+      </summary>
+      <ol class="unit-list"></ol>
+    </details>
+  </template>
+
+  <template id="unit-row-template">
+    <li class="unit-row">
+      <span class="unit-title"></span>
+      <span class="unit-status"></span>
+    </li>
+  </template>
+</body>
+</html>
