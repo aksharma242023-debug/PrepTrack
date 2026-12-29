@@ -6,11 +6,15 @@
   <meta name="description" content="A semester-based exam preparation dashboard for university students.">
   <title>PrepTrack</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="paper-dashboard.css">
   <script src="workspace.js" defer></script>
   <script src="editors.js" defer></script>
   <script src="syllabus.js" defer></script>
   <script src="pdf-layout.js" defer></script>
   <script src="import.js" defer></script>
+  <script src="papers.js" defer></script>
+  <script src="paper-ui.js" defer></script>
+  <script src="paper-dashboard.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -24,9 +28,10 @@
       <a href="#end-sem"><span aria-hidden="true">○</span>End-Sem</a>
       <a href="#subjects"><span aria-hidden="true">≡</span>Subjects</a>
       <a href="#practicals"><span aria-hidden="true">◇</span>Practicals</a>
+      <a href="#papers"><span aria-hidden="true">▤</span>Previous Papers</a>
       <a href="#settings"><span aria-hidden="true">⚙</span>Settings</a>
     </nav>
-    <p class="version">Version 0.3.1</p>
+    <p class="version">Version 0.4.4</p>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -165,6 +170,27 @@
       <div id="practical-subjects"></div>
     </section>
 
+    <section id="papers" aria-labelledby="papers-title" hidden>
+      <header class="view-heading">
+        <h1 id="papers-title" tabindex="-1">Previous Papers</h1>
+      </header>
+      <div id="paper-workspace" hidden>
+        <div class="paper-toolbar">
+          <label for="paper-subject" class="field">Theory subject</label>
+          <select id="paper-subject"></select>
+          <label for="paper-exam" class="field">Exam</label>
+          <select id="paper-exam">
+            <option value="midSem">Mid-Sem</option>
+            <option value="endSem">End-Sem</option>
+          </select>
+          <button class="button" id="add-paper" type="button">Add papers</button>
+        </div>
+        <div id="paper-analysis" class="content-section"></div>
+        <details id="paper-library" class="surface paper-details"></details>
+      </div>
+      <p class="surface empty-state" id="paper-empty" hidden>Add a theory subject in Subjects to start analysing previous papers.</p>
+    </section>
+
     <section id="settings" aria-labelledby="settings-title" hidden>
       <header class="view-heading">
         <h1 id="settings-title" tabindex="-1">Settings</h1>
@@ -199,6 +225,52 @@
         <button class="button" id="editor-cancel" type="button">Cancel</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="paper-editor" aria-labelledby="paper-editor-title">
+    <div class="import-heading">
+      <h2 id="paper-editor-title">Review previous papers</h2>
+      <button class="button" id="close-paper-editor" type="button">Close</button>
+    </div>
+    <div id="paper-inputs">
+      <label class="field">Question paper PDFs
+        <input type="file" id="paper-files" accept=".pdf,application/pdf" multiple>
+      </label>
+      <details id="paper-paste">
+        <summary>Paste question paper text</summary>
+        <label class="field">Question paper text <textarea id="paper-text" rows="5"></textarea></label>
+        <button class="button" id="parse-paper-text" type="button">Preview pasted text</button>
+      </details>
+      <button class="link-button" id="new-manual-paper" type="button">Add a paper manually</button>
+      <p class="field-hint">Files stay on this device. Scanned pages require pasted or manually entered text; OCR is not supported.</p>
+    </div>
+    <p id="paper-input-status" role="status"></p>
+    <ul id="paper-input-warnings" hidden></ul>
+    <div id="paper-draft-controls" class="row-actions" hidden>
+      <label class="field" for="paper-match-filter">Filter question records</label>
+      <select id="paper-match-filter">
+        <option value="all">All questions</option>
+        <option value="matched">Automatically matched or confirmed</option>
+        <option value="ambiguous">Ambiguous or uncertain</option>
+        <option value="unmatched">Unmatched</option>
+      </select>
+      <button class="button" id="paper-confirm-clear" type="button">Confirm automatic matches</button>
+      <p class="field-hint" id="paper-match-count"></p>
+    </div>
+    <div id="paper-drafts"></div>
+    <p id="paper-save-error" class="form-error" role="alert" hidden></p>
+    <div class="form-actions">
+      <button class="button primary" id="save-papers" type="button" hidden>Confirm and save papers</button>
+    </div>
+  </dialog>
+
+  <dialog id="paper-topic-detail" aria-labelledby="paper-topic-title">
+    <div class="import-heading">
+      <h2 id="paper-topic-title"></h2>
+      <button class="button" type="button" id="close-paper-topic">Close</button>
+    </div>
+    <p id="paper-topic-frequency"></p>
+    <div id="paper-topic-questions"></div>
   </dialog>
 
   <dialog id="syllabus-import" aria-labelledby="import-title">

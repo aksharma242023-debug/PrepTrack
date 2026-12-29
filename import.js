@@ -21,6 +21,12 @@ let importLocation = "";
 let importRun = 0;
 let unassignedUnits = [];
 
+async function loadPdfJs() {
+  const pdfjs = await import(new URL("build/pdf.min.mjs", pdfBase).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("build/pdf.worker.min.mjs", pdfBase).href;
+  return pdfjs;
+}
+
 async function extractPdf(pdfjs, file) {
   const task = pdfjs.getDocument({
     data: new Uint8Array(await file.arrayBuffer()),
@@ -152,7 +158,16 @@ function renderImportDrafts() {
       numericImportField("Teaching duration in hours (optional)", "teachingHours", subject.teachingHours,
         (value) => { subject.teachingHours = value; }, "any"));
     card.append(fields);
-    if (subject.semester) card.append(element("p", `Source semester: ${subject.semester} (does not change your semester)`, "field-hint"));
+    if (subject.semester) {
+      const active = workspace?.student.semester;
+      const numbered = active?.match(/\d+/)?.[0];
+      const mismatch = active && (numbered ? Number(numbered) !== Number(subject.semester) :
+        importKey(active) !== importKey(subject.semester));
+      const text = mismatch
+        ? `Source semester ${subject.semester} differs from your active semester (${active}). Import does not change it.`
+        : `Source semester: ${subject.semester} (does not change your semester)`;
+      card.append(element("p", text, mismatch ? "notice" : "field-hint"));
+    }
     if (importLocation !== "setup" && workspace.subjects.length) card.append(subjectDestination(subject));
     for (const unit of subject.units) card.append(renderDraftUnit(unit, subject));
     card.append(action("Add unit to preview", () => {
@@ -184,7 +199,7 @@ function showPreview(sources, errors = []) {
   const allWarnings = [...errors, ...sources.flatMap((source) => source.warnings || []), ...warnings];
   const experiments = subjects.filter((subject) => subject.type === "practical")
     .reduce((total, subject) => total + subject.units.length, 0);
-  importSummary.textContent = `Detected: ${counts} subjects, ${units.length - experiments} units, ${experiments} experiments, ${units.flatMap((unit) => unit.topics).length} topics, ${allWarnings.length} warnings.`;
+  importSummary.textContent = `Detected: ${quantity(counts, "subject")}, ${quantity(units.length - experiments, "unit")}, ${quantity(experiments, "experiment")}, ${quantity(units.flatMap((unit) => unit.topics).length, "topic")}, ${quantity(allWarnings.length, "warning")}.`;
   importWarnings.hidden = !allWarnings.length;
   importWarnings.open = allWarnings.length > 0;
   importWarnings.querySelector("ul").replaceChildren(...allWarnings.map((warning) => element("li", warning)));
@@ -205,8 +220,7 @@ async function readImportFiles(files) {
   importStatus.textContent = "Extracting text…";
   let pdfjs;
   try {
-    pdfjs = await import(new URL("build/pdf.min.mjs", pdfBase).href);
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL("build/pdf.worker.min.mjs", pdfBase).href;
+    pdfjs = await loadPdfJs();
   } catch {
     if (run !== importRun) return;
     importStatus.textContent = "PDF.js could not start. Open PrepTrack through its local server, or use the plain-text option below.";
@@ -251,7 +265,7 @@ function closeImport() {
 
 function updateSetupImport() {
   const summary = document.querySelector("#setup-import-summary");
-  summary.textContent = `${setupImports.length} syllabus sections staged. They will be saved when you create the workspace.`;
+  summary.textContent = `${quantity(setupImports.length, "syllabus section")} staged. Create the workspace to save the import.`;
   summary.hidden = setupImports.length === 0;
   document.querySelector("#clear-setup-import").hidden = summary.hidden;
 }
@@ -326,9 +340,9 @@ confirmImport.addEventListener("click", () => {
     updateSetupImport();
   } else {
     workspace.subjects = result.subjects;
-    const description = `Imported ${result.addedSubjects} new subjects, ${result.addedUnits} units and ${result.addedTopics} topics. ${result.skippedTopics} duplicate topics skipped.`;
+    const description = `Imported ${quantity(result.addedSubjects, "new subject")}, ${quantity(result.addedUnits, "section")} and ${quantity(result.addedTopics, "topic")}. ${quantity(result.skippedTopics, "duplicate topic")} skipped.`;
     const receipt = importLocation === "practicals" ? "#practical-import-result" : "#subject-import-result";
-    document.querySelector(receipt).textContent = saveWorkspace(description);
+    document.querySelector(receipt).textContent = saveWorkspace(description, null, false);
   }
   closeImport();
 });

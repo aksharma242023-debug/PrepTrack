@@ -181,18 +181,52 @@ function bulkUnits(subject) {
 }
 
 function editTopic(unit, topic) {
-  openEditor(topic ? "Rename topic" : "Add topic", [
-    inputField("Topic name", "name", topic?.name, "text", true),
+  const fields = [inputField("Topic name", "name", topic?.name, "text", true)];
+  if (topic) {
+    const [aliases, hint] = listField("Topic aliases (optional)", "Enter one keyword, phrase, or abbreviation per line. Aliases do not affect completion.");
+    aliases.querySelector("textarea").required = false;
+    aliases.querySelector("textarea").value = (topic.aliases || []).join("\n");
+    fields.push(aliases, hint);
+  }
+  openEditor(topic ? "Edit topic and aliases" : "Add topic", [
+    ...fields,
   ], (fields) => {
     const name = fields.get("name").trim();
     if (!name) return "Enter a topic name.";
-    if (topic) topic.name = name;
+    if (topic) {
+      topic.name = name;
+      const unique = new Map();
+      for (const alias of getLines(fields.get("entries"))) {
+        const key = normalizePaperText(alias);
+        if (key && !unique.has(key)) unique.set(key, alias);
+      }
+      topic.aliases = [...unique.values()];
+    }
     else unit.topics.push(makeTopic(name));
     return {
       message: topic ? "Topic renamed." : "Topic added.",
       focusId: `manage-topic-${topic?.id || unit.topics.at(-1).id}`,
     };
-  }, topic ? "Save name" : "Add topic");
+  }, topic ? "Save topic" : "Add topic");
+}
+
+function splitTopic(unit, topic) {
+  openEditor("Split topic", [
+    inputField("First topic", "first", topic.name, "text", true),
+    inputField("Second topic", "second", "", "text", true),
+    element("p", "Both topics keep the original completion status. Existing aliases and confirmed paper links stay on the first topic. You can reassign links in Previous Papers.", "field-hint"),
+  ], (fields) => {
+    const first = fields.get("first").trim();
+    const second = fields.get("second").trim();
+    if (!first || !second || normalizePaperText(first) === normalizePaperText(second)) {
+      return "Enter two different topic names.";
+    }
+    topic.name = first;
+    const newTopic = makeTopic(second);
+    newTopic.complete = topic.complete;
+    unit.topics.splice(unit.topics.indexOf(topic) + 1, 0, newTopic);
+    return { message: "Topic split. Existing paper links stayed on the first topic.", focusId: `manage-topic-${topic.id}` };
+  }, "Split topic");
 }
 
 function bulkTopics(unit) {

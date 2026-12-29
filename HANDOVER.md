@@ -1,0 +1,112 @@
+# PrepTrack development handover
+
+## Version and status
+
+The current working implementation is **v0.4.4**, as shown in the app and README. This milestone refined the Previous Papers dashboard, including the Historical Topic Coverage chart, review counts, compact tables, and paper management. The dashboard uses the existing extraction, matching, ranking, and storage logic. The latest browser verification used the DBMS syllabus and the 2026–27 end-semester paper in a disposable workspace. [index.html](./index.html) · [README.md](./README.md)
+
+The working tree contains the v0.4.x implementation. The latest committed stable snapshot is **v0.3.1** at `746b638bc57ee5106120aa988044c07a5e1313d7` (`Complete PrepTrack v0.3.1 syllabus import`). A fresh checkout of that commit will show the earlier syllabus-import version.
+
+## Architecture
+
+PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script order matters because the deferred scripts share browser globals. The main app script loads last and initialises the workspace. Hash navigation switches views, and browser storage holds the saved workspace.
+
+| File | Responsibility |
+| --- | --- |
+| [index.html](./index.html) | App shell, navigation, views, forms, dialogs, and script order. |
+| [styles.css](./styles.css) | Shared styles, typography, and responsive layout. |
+| [app.js](./app.js) | Workspace lifecycle, save and restore, hash routing, settings, rendering, and browser storage events. |
+| [workspace.js](./workspace.js) | Workspace factories, stable IDs, schema validation, exam scopes, progress, countdowns, and demo data. |
+| [editors.js](./editors.js) | Subject, unit, topic, alias, and exam-scope editors. |
+| [import.js](./import.js) | Lazy loads PDF.js and its worker, extracts text, and handles syllabus import previews and warnings. |
+| [pdf-layout.js](./pdf-layout.js) | Reconstructs PDF text rows from coordinates and recognises syllabus tables. |
+| [syllabus.js](./syllabus.js) | Parses syllabus drafts and merges reviewed imports with existing records. |
+| [papers.js](./papers.js) | Parses past questions, suggests and prunes links, validates paper records, and computes analysis. |
+| [paper-ui.js](./paper-ui.js) | Paper import, preview and editing, question verification, paper management, and topic drill-downs. |
+| [paper-dashboard.js](./paper-dashboard.js) | Overview, charts, ranking, board filters, and per-panel expansion state. |
+| [paper-dashboard.css](./paper-dashboard.css) | Compact Previous Papers layout, chart styles, and responsive analysis tables. |
+| [vendor/pdfjs/](./vendor/pdfjs/) | Local PDF.js 6.5.438, worker, resources, and licence. |
+
+## Working features
+
+- Set up a semester, explore the temporary demo, edit settings, and manage theory subjects, practicals, units, topics, and completion. Bulk text entry is available.
+- Track Mid-Sem and End-Sem start dates and paper dates. Each exam has its own unit scope and uses the same syllabus and completion records.
+- Import syllabuses from text-readable PDFs or pasted text. Review and edit the draft, assign unrecognised text, and merge confirmed additions while preserving existing completion and exam settings.
+- Import previous papers from PDFs, pasted text, or manual entry. Review extracted question parts, options, tasks, and marks. Confirm, correct, or remove topic matches. View, edit, reanalyse, replace, or delete papers from **Manage Question Papers**.
+- See historical coverage, question counts by unit, and three independently expandable topic tables. Search and unit filters apply to the tables. **Verify Question Matches** prioritises uncertain and unmatched questions, with optional verification of automatic links.
+- Download a JSON workspace backup from Settings. Restore it from the setup screen before creating a workspace. Workspace reset requires confirmation.
+
+## LocalStorage structure
+
+The key is `preptrack.workspace`. It stores one JSON object with **schema version 1**, which is independent of the app release number. A workspace belongs to a browser profile and origin, so `localhost`, `127.0.0.1`, different ports, and file URLs can refer to different workspaces. [workspace.js](./workspace.js) · [app.js](./app.js)
+
+| Record | Saved fields |
+| --- | --- |
+| Workspace | `version`, `student`, `exams`, `subjects`, and optional `papers`. |
+| Student | `name`, `programme`, `semester`, `academicSession`. |
+| Workspace exams | `midSem` and `endSem`, each with a `startDate`. |
+| Subject | `id`, `name`, `code`, `type` (`theory` or `practical`), `units`, optional `teachingHours`, and `exams`. Each subject exam has `paperDate` and `includedUnitIds`. |
+| Unit | `id`, `name`, `topics`, and optional `teachingHours`. |
+| Topic | `id`, `name`, `complete`, and optional `aliases`. |
+| Paper | `id`, `subjectId`, `examKey` (`midSem` or `endSem`), `year` as a four-digit string, `academicSession`, optional `maximumMarks`, and `questions`. |
+| Question | `id`, `number`, `subpart`, `text`, `marks`, `section`, `sourceUnit`, `requirement`, and `topicIds`. Newer records may also have `kind`, `options`, `tasks`, `bloom`, `autoTopicIds`, and `rejectedTopicIds`. |
+
+Dates use `YYYY-MM-DD` or `null`. Unknown marks use `null` and explicit zero marks are valid. An exam scope of `null` selects the default first three units for Mid-Sem or five for End-Sem. An empty list selects no units. Question `topicIds` are manually confirmed links, `autoTopicIds` are automatic links, and `rejectedTopicIds` record removals that reanalysis respects.
+
+The app validates JSON before loading or restoring it and prunes references to missing units and topics. It leaves unreadable storage in place until the user confirms a replacement. PDFs, raw previews, candidate suggestions, calculated statistics, and view-only filter settings stay outside the saved workspace. JSON backups use the same schema and accept older records that lack optional fields. [workspace.js](./workspace.js) · [papers.js](./papers.js)
+
+## Implementation decisions
+
+- **Stable IDs.** Exam scopes, papers, and questions refer to IDs. Renaming keeps those references. Splitting a topic carries completion to both parts and keeps the original ID, aliases, and links on the first part. Deleting a topic or unit prunes its links and keeps the question records. Deleting a subject also removes its papers after confirmation.
+- **Separate import actions.** Syllabus import merges reviewed additions. Paper reanalysis recalculates automatic links from the saved questions and current syllabus. Paper replacement changes the extracted question records and their links only after confirmation.
+- **Local document handling.** Both importers reuse the bundled PDF.js worker. Parsing depends on readable text and layout heuristics, and import previews allow corrections before saving.
+- **Rule-based matching.** Matching uses normalised stems and internal tasks, aliases, abbreviations, and distinctive phrases. It excludes MCQ distractors and keeps uncertain suggestions separate. The question overview assigns each question one status. A manually confirmed link takes precedence over an automatic match for that overview count.
+- **Counting and ranking.** Coverage and frequency include confirmed and automatic links. `×N` counts linked questions and `↑N` counts distinct papers. Rank sorts by distinct papers, then linked questions, then the sum of known marks, with topic name as the final comparison. Each question counts once per linked unit and can count in several different units. Ranking describes historical papers.
+- **Marks and derived views.** Offered marks include known marks on optional questions. The maximum attemptable marks come from the paper or reviewer. Analysis is computed from saved records and cached per subject and exam during rendering. Totals and rankings refresh when the workspace changes.
+
+## Known bugs and limitations
+
+- The v0.4.4 verification recorded no blocking dashboard defect. Import heuristics can still misread unfamiliar multi-column layouts, split words, missing duration columns, or wrapped instructions. Review the preview against the original. Image-only, protected, and unreadable PDFs require pasted text or manual entry.
+- Matching is heuristic and can miss synonyms or suggest imperfect links. Use aliases and **Verify Question Matches** for corrections. Fewer than three papers triggers a small-sample warning while keeping the analysis available.
+- Unit marks can overlap across units when a question has links to more than one unit. Unknown marks are excluded from totals. Each paper has its own maximum attemptable marks.
+- Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
+- The repository has no checked-in automated test harness. Browser checks below describe the most recent verified workflows and fixtures.
+
+## Git handoff
+
+Snapshot taken on **2026-12-29** on branch `master`. The local history also includes `ac9d609` for v0.2 and `ae2469d` for v0.1. Git listed no tags or configured remotes. The index was empty before this handover.
+
+| Status before adding this handover | Paths |
+| --- | --- |
+| Modified tracked files | [README.md](./README.md), [app.js](./app.js), [editors.js](./editors.js), [import.js](./import.js), [index.html](./index.html), [styles.css](./styles.css), [workspace.js](./workspace.js) |
+| Untracked v0.4.x application files | [paper-dashboard.css](./paper-dashboard.css), [paper-dashboard.js](./paper-dashboard.js), [paper-ui.js](./paper-ui.js), [papers.js](./papers.js) |
+
+Keep these working-tree files together when moving to a new session. The v0.4.x files are required by the current page. This handover is also a working-tree file.
+
+## Pending improvements
+
+- Create a local v0.4.4 checkpoint if the user requests a commit. Review tracked and untracked files together before staging.
+- Add repeatable regression fixtures for extraction, matching, analysis updates, and backup compatibility if automated coverage becomes a priority. Use synthetic fixtures or files explicitly approved for the repository.
+- OCR, Smart Study Planning, and AI integration are separate future work. Start a new milestone only with user approval.
+
+## Run and test
+
+1. Reuse the established live-preview address and browser profile for regular use. With Python already installed, run the command below from the project root and open `http://127.0.0.1:3000/index.html`. On macOS or Linux, use `python3` in place of `py`. No build step or package installation is required. The localhost server allows the browser to load the PDF.js worker. [README.md](./README.md)
+
+   ```powershell
+   py -m http.server 3000 --bind 127.0.0.1
+   ```
+
+2. Use a **disposable origin** such as `http://127.0.0.1:3143/index.html` or a separate browser profile for testing. Confirm that the setup screen is empty before creating a test workspace. Reset and delete only inside that disposable workspace.
+3. Import the existing DBMS syllabus and the **2026–27 End-Semester Examination** if those documents are available locally and authorised for testing. They are external QA fixtures. The last verified import showed **77 syllabus topics, 25 questions, 21 automatically matched, 0 manually confirmed, and 4 requiring review**. Coverage showed **21 observed and 56 not yet observed**. The paper displayed **140 offered marks** and **100 maximum attemptable marks**.
+4. Add a second and third test paper, then edit, reanalyse, replace, and delete test papers. Verify the board rankings and charts refresh, review counts represent uncertain and unmatched questions, and confirming a match moves it out of the attention list. Check **View All** affects only its panel and **Clear filters** leaves the overview unchanged.
+5. Test keyboard navigation, topic drill-downs, and the desktop and mobile layouts. The last browser verification showed all three tables beginning in the first **1366 × 768** viewport. Refresh and check that data persists. For a backup check, restore a downloaded test backup on a second disposable origin.
+6. Optional static checks on Windows with Node.js installed. These checks do not open or write browser storage.
+
+   ```powershell
+   Get-ChildItem -File *.js | ForEach-Object {
+     node --check $_.FullName
+     if ($LASTEXITCODE -ne 0) { throw "Syntax check failed: $($_.Name)" }
+   }
+   git diff --check
+   git status --short --branch
+   ```

@@ -5,6 +5,10 @@ const exams = [
   { key: "endSem", id: "end-sem", name: "End-Sem", unitLimit: 5 },
 ];
 
+function quantity(count, singular, plural = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 function makeId() {
   // A random ID stays the same when an item is renamed or moved in a list.
   return Array.from(crypto.getRandomValues(new Uint32Array(4)),
@@ -111,6 +115,16 @@ function isValidWorkspace(data) {
       if (!validNamedItem(unit) || !Array.isArray(unit.topics)) return false;
       for (const topic of unit.topics) {
         if (!validNamedItem(topic) || typeof topic.complete !== "boolean") return false;
+        if (topic.aliases !== undefined && (!Array.isArray(topic.aliases) || !topic.aliases.every(hasText))) return false;
+      }
+    }
+  }
+  if (data.papers !== undefined) {
+    if (!Array.isArray(data.papers) || !data.papers.every(validPaper)) return false;
+    for (const paper of data.papers) {
+      for (const id of [paper.id, ...paper.questions.map((question) => question.id)]) {
+        if (ids.has(id)) return false;
+        ids.add(id);
       }
     }
   }
@@ -141,6 +155,7 @@ function loadWorkspace() {
     const data = JSON.parse(saved);
     if (isValidWorkspace(data)) {
       data.subjects.forEach(pruneExamScopes);
+      prunePaperLinks(data);
       return { data, message: "" };
     }
   } catch {

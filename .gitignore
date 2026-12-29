@@ -1,0 +1,20 @@
+# Keep real student records and private test materials outside the repository.
+/private/
+/tests/private/
+/backups/
+preptrack-workspace*.json
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.webp
+
+# Local secrets and test output
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+coverage/
+test-results/
+*.log

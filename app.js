@@ -34,7 +34,8 @@ function showStorageMessage(message) {
   storageMessage.hidden = !message;
 }
 
-function saveWorkspace(message, focusId) {
+function saveWorkspace(message, focusId, announce = true) {
+  prunePaperLinks(workspace);
   if (!demoMode) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(workspace));
@@ -47,7 +48,7 @@ function saveWorkspace(message, focusId) {
   }
 
   renderWorkspace();
-  appStatus.textContent = message;
+  appStatus.textContent = announce ? message : "";
   if (focusId) document.getElementById(focusId)?.focus();
   return message;
 }
@@ -161,7 +162,7 @@ function renderDashboardSubjects() {
   container.replaceChildren(list);
 }
 
-function renderTopic(topic, unit, context) {
+function renderTopic(topic, subject, unit, context) {
   const row = element("li", "", "topic-row");
   const label = element("label", "", "topic-label");
   const checkbox = element("input");
@@ -178,13 +179,16 @@ function renderTopic(topic, unit, context) {
   if (topic.complete) state.classList.add("is-complete");
   label.append(checkbox, element("span", topic.name), state);
   row.append(label);
+  const indicators = renderTopicPaperIndicators(subject, topic, context);
+  if (indicators.childElementCount) row.append(indicators);
 
   if (context === "manage") {
     const controls = element("div", "", "row-actions");
     controls.append(
-      action("Rename topic", () => editTopic(unit, topic), "link-button"),
+      action("Edit topic and aliases", () => editTopic(unit, topic), "link-button"),
+      action("Split topic", () => splitTopic(unit, topic), "link-button"),
       action("Remove topic", () => {
-        if (!window.confirm(`Remove “${topic.name}” and its completion status?`)) return;
+        if (!window.confirm(`Remove “${topic.name}”, its completion status, and any paper links to it? Questions will be kept.`)) return;
         unit.topics = unit.topics.filter((item) => item !== topic);
         saveWorkspace("Topic removed.", `manage-unit-${unit.id}`);
       }, "link-button danger"),
@@ -195,20 +199,23 @@ function renderTopic(topic, unit, context) {
   return row;
 }
 
-function renderUnit(subject, unit, context) {
-  const block = element("section", "", "unit-block");
-  const title = element("h3", unit.name);
+function renderUnit(subject, unit, context, openUnits) {
+  const details = element("details", "", "unit-block");
+  const title = element("summary", unit.name);
   title.id = `${context}-unit-${unit.id}`;
-  title.tabIndex = -1;
+  details.dataset.unit = title.id;
+  details.open = openUnits.has(title.id);
+  const block = element("div", "", "unit-content");
   const section = subject.type === "practical" ? "Experiment" : "Unit";
-  block.append(title);
+  const progress = getProgress([unit]);
+  title.append(element("span", progress.total ? ` · ${progress.percentage}%` : " · No topics yet", "field-hint"));
   if (unit.teachingHours != null) block.append(element("p", `${unit.teachingHours} teaching hours`, "field-hint"));
   block.append(progressBlock([unit], `${unit.name} progress`, `${section} progress`));
 
   if (unit.topics.length) {
     const list = element("ul", "", "topic-list");
     list.setAttribute("role", "list");
-    for (const topic of unit.topics) list.append(renderTopic(topic, unit, context));
+    for (const topic of unit.topics) list.append(renderTopic(topic, subject, unit, context));
     block.append(list);
   }
 
@@ -219,7 +226,7 @@ function renderUnit(subject, unit, context) {
       action("Add topics in bulk", () => bulkTopics(unit)),
       action("Rename unit", () => editUnit(subject, unit), "link-button"),
       action("Remove unit", () => {
-        if (!window.confirm(`Remove “${unit.name}”, its topics, and its exam scope references?`)) return;
+        if (!window.confirm(`Remove “${unit.name}”, its topics, and their exam scope and paper links? Questions will be kept.`)) return;
         subject.units = subject.units.filter((item) => item !== unit);
         pruneExamScopes(subject);
         saveWorkspace("Unit removed.", `manage-subject-${subject.id}`);
@@ -228,10 +235,11 @@ function renderUnit(subject, unit, context) {
     block.append(controls);
   }
 
-  return block;
+  details.append(title, block);
+  return details;
 }
 
-function renderSubject(subject, exam, openSubjects) {
+function renderSubject(subject, exam, openSubjects, openUnits) {
   const fragment = template("subject-template");
   const context = exam ? exam.id : "manage";
   const units = exam ? getExamUnits(subject, exam) : subject.units;
@@ -270,7 +278,9 @@ function renderSubject(subject, exam, openSubjects) {
       action("Add unit", () => editUnit(subject)),
       action("Add units in bulk", () => bulkUnits(subject)),
       action("Delete subject", () => {
-        if (!window.confirm(`Delete “${subject.name}” and all its syllabus, progress, and paper dates?`)) return;
+        const hasPapers = (workspace.papers || []).some((paper) => paper.subjectId === subject.id);
+        const papers = hasPapers ? " This will also delete the previous papers saved for this subject." : "";
+        if (!window.confirm(`Delete “${subject.name}” and all its syllabus, progress, and paper dates?${papers}`)) return;
         workspace.subjects = workspace.subjects.filter((item) => item !== subject);
         saveWorkspace("Subject deleted.");
         document.querySelector(`[data-add-subject="${subject.type}"]`).focus();
@@ -280,39 +290,43 @@ function renderSubject(subject, exam, openSubjects) {
 
   if (subject.teachingHours != null) content.append(element("p", `${subject.teachingHours} teaching hours`, "field-hint"));
   content.append(progressBlock(units, `${subject.name} progress`, "Subject progress"), controls);
-  for (const unit of units) content.append(renderUnit(subject, unit, context));
+  for (const unit of units) content.append(renderUnit(subject, unit, context, openUnits));
   if (units.length === 0) {
     content.append(element("p", exam ? "No units in this exam scope." : "No units yet.", "field-hint"));
   }
   return fragment;
 }
 
-function renderSubjectList(container, subjects, exam, openSubjects, emptyMessage) {
+function renderSubjectList(container, subjects, exam, openSubjects, openUnits, emptyMessage) {
   if (subjects.length === 0) {
     container.replaceChildren(emptyState(emptyMessage));
     return;
   }
 
   const list = element("div", "", "surface");
-  for (const subject of subjects) list.append(renderSubject(subject, exam, openSubjects));
+  for (const subject of subjects) list.append(renderSubject(subject, exam, openSubjects, openUnits));
   container.replaceChildren(list);
 }
 
-function renderExam(exam, openSubjects) {
+function renderExam(exam, openSubjects, openUnits) {
   const units = workspace.subjects.filter((subject) => subject.type === "theory")
     .flatMap((subject) => getExamUnits(subject, exam));
   const progress = getProgress(units);
   const panel = document.getElementById(exam.id);
   renderExamStats(panel.querySelector(".exam-stats"), exam, progress);
   renderExamStats(document.querySelector(`#${exam.id}-summary .exam-stats`), exam, progress);
-  renderSubjectList(panel.querySelector(".syllabus-list"), workspace.subjects, exam, openSubjects,
+  renderSubjectList(panel.querySelector(".syllabus-list"), workspace.subjects, exam, openSubjects, openUnits,
     "No subjects yet. Add theory or practical subjects before configuring paper dates and scope.");
 }
 
 function renderWorkspace() {
   if (!workspace) return;
+  paperAnalysisCache.clear();
   const openSubjects = new Set(
     [...document.querySelectorAll("details[data-subject][open]")].map((details) => details.dataset.subject),
+  );
+  const openUnits = new Set(
+    [...document.querySelectorAll("details[data-unit][open]")].map((details) => details.dataset.unit),
   );
 
   const { student } = workspace;
@@ -332,13 +346,14 @@ function renderWorkspace() {
   fillAcademicForm(settingsForm, workspace);
   renderUpcoming();
   renderDashboardSubjects();
-  for (const exam of exams) renderExam(exam, openSubjects);
+  for (const exam of exams) renderExam(exam, openSubjects, openUnits);
   renderSubjectList(document.querySelector("#semester-subjects"),
     workspace.subjects.filter((subject) => subject.type === "theory"),
-    null, openSubjects, "No theory subjects yet. Add a subject to start building your syllabus.");
+    null, openSubjects, openUnits, "No theory subjects yet. Add a subject to start building your syllabus.");
   renderSubjectList(document.querySelector("#practical-subjects"),
     workspace.subjects.filter((subject) => subject.type === "practical"),
-    null, openSubjects, "No practical subjects yet. Add a practical to organise its units and topics.");
+    null, openSubjects, openUnits, "No practical subjects yet. Add a practical to organise its units and topics.");
+  renderPaperView();
 }
 
 for (const form of [setupForm, settingsForm]) {
@@ -430,6 +445,7 @@ workspaceFile.addEventListener("change", async () => {
   }
   if (workspace || !window.confirm("Restore this workspace backup instead of creating a new semester?")) return;
   backup.subjects.forEach(pruneExamScopes);
+  prunePaperLinks(backup);
   workspace = backup;
   saveWorkspace("Workspace backup restored.");
   setupForm.reset();
@@ -464,6 +480,7 @@ for (const button of document.querySelectorAll("[data-bulk-subject]")) {
 window.addEventListener("hashchange", () => {
   if (editor.open) editor.close();
   if (importDialog.open) closeImport();
+  closePaperDialogs();
   document.querySelector("#settings-status").textContent = "";
   showView(true);
 });
@@ -471,6 +488,7 @@ window.addEventListener("storage", (event) => {
   if (demoMode || (event.key !== storageKey && event.key !== null)) return;
   if (editor.open) editor.close();
   if (importDialog.open) closeImport();
+  closePaperDialogs();
   saved = loadWorkspace();
   workspace = saved.data;
   showStorageMessage(saved.message);
