@@ -23,6 +23,9 @@
   <script src="preparation.js" defer></script>
   <script src="question-bank.js" defer></script>
   <script src="question-bank-ui.js" defer></script>
+  <link rel="stylesheet" href="planner.css">
+  <script src="planner.js" defer></script>
+  <script src="planner-ui.js" defer></script>
   <script src="app.js" defer></script>
   <script src="image-import.js" defer></script>
 </head>
@@ -37,10 +40,11 @@
       <a href="#end-sem"><span aria-hidden="true">○</span>End-Sem</a>
       <a href="#subjects"><span aria-hidden="true">≡</span>Subjects</a>
       <a href="#must-do"><span aria-hidden="true">◇</span>Must-Do Questions</a>
+      <a href="#study"><span aria-hidden="true">✓</span>Smart Study Mode</a>
       <a href="#papers"><span aria-hidden="true">▤</span>Previous Papers</a>
       <a href="#settings"><span aria-hidden="true">⚙</span>Settings</a>
     </nav>
-    <p class="version">Version 0.5.3</p>
+    <p class="version">Version 0.5.4</p>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -96,6 +100,14 @@
         <p id="dashboard-session"></p>
       </header>
       <p class="notice" id="syllabus-warning" hidden></p>
+
+      <section class="content-section surface study-card" aria-labelledby="today-title">
+        <div class="section-heading">
+          <h2 id="today-title">Today's Study Plan</h2>
+          <a class="text-link" href="#study">Smart Study Mode →</a>
+        </div>
+        <div id="today-study"></div>
+      </section>
 
       <section class="content-section" aria-labelledby="exams-title">
         <h2 id="exams-title">Exams</h2>
@@ -177,6 +189,48 @@
         <p id="practical-import-result" class="field-hint" role="status"></p>
         <div id="practical-subjects"></div>
       </div>
+    </section>
+
+    <section id="study" aria-labelledby="study-title" hidden>
+      <header class="view-heading">
+        <h1 id="study-title" tabindex="-1">Smart Study Mode</h1>
+        <p>Plan from your syllabus and Must-Do Questions. Past papers can't predict your exam.</p>
+      </header>
+      <details id="study-settings" class="surface study-card">
+        <summary>Study settings</summary>
+        <form id="study-form">
+          <div class="study-grid">
+            <label>Preparation mode<select name="mode">
+              <option value="scheduled">Scheduled Preparation</option>
+              <option value="last">Last-Minute Preparation</option>
+            </select></label>
+            <label>Exam<select name="examKey">
+              <option value="endSem">End-Sem</option><option value="midSem">Mid-Sem</option>
+            </select></label>
+            <label>Study days from today<input name="days" type="number" min="1" max="365" value="7" required></label>
+            <label>Hours per day<input name="hours" type="number" min="0.01" max="24" step="0.01" value="2" required></label>
+            <label>Revision time<select name="preset">
+              <option value="30">30 minutes</option><option value="60">1 hour</option>
+              <option value="120">2 hours</option><option value="180">3 hours</option>
+              <option value="360">6 hours</option><option value="custom">Custom duration</option>
+            </select></label>
+            <label>Custom minutes<input name="minutes" type="number" min="1" max="1440" value="45" required></label>
+            <label>Study depth<select name="depth">
+              <option value="quick">Quick review</option><option value="standard" selected>Standard</option>
+              <option value="deep">In depth</option>
+            </select></label>
+          </div>
+          <label class="choice"><input name="cover" type="checkbox">Cover Every Unit</label>
+          <p class="field-hint">Includes exam day. Enter only time available before the exam. Leave assumed dates blank to use the study window. Set official dates and units in the exam panel.</p>
+          <div id="study-subjects"></div>
+          <div class="row-actions">
+            <button type="submit" class="button primary" id="study-build">Create plan</button>
+            <button type="submit" class="button" id="study-new">Start new plan</button>
+          </div>
+        </form>
+      </details>
+      <p id="study-alert" role="status" tabindex="-1"></p>
+      <div id="study-days"></div>
     </section>
 
     <section id="must-do" aria-labelledby="bank-title" hidden>

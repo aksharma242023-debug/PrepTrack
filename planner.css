@@ -1,0 +1,91 @@
+.study-card {
+  padding: var(--space-3);
+  margin-block: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.study-card summary {
+  color: var(--green);
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: .45rem;
+}
+
+.study-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.study-card .choice {
+  align-items: start;
+  margin-block: .45rem;
+}
+
+.study-card .choice span {
+  min-width: 0;
+  white-space: pre-line;
+}
+
+.study-card label, .study-card .field-hint, .study-next {
+  font-size: var(--text-small);
+}
+
+.study-task, .study-subject {
+  border-top: 1px solid var(--border);
+  margin-top: .65rem;
+  padding-top: .5rem;
+}
+
+.study-task .row-actions {
+  align-items: end;
+}
+
+.study-task label, .study-subject label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.study-task input[type="number"] {
+  width: 6rem;
+}
+
+.study-meta {
+  font-size: var(--text-small);
+  color: var(--green);
+  font-weight: 600;
+  margin-block: .25rem;
+}
+
+.study-task summary {
+  font-size: var(--text-small);
+  width: fit-content;
+}
+
+#study-alert:not(:empty) {
+  color: var(--danger);
+  margin-block: 1rem;
+}
+
+.study-next {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#study-days .notice {
+  margin-block: .5rem;
+}
+
+@media (min-width: 720px) {
+  .study-task {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+  }
+
+  .study-task details[open] {
+    grid-column: 1 / -1;
+  }
+}

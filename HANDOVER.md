@@ -2,7 +2,7 @@
 
 ## Version and status
 
-**v0.5.3 · Stage C complete.** Stop for student review before Stage D. Use `git log -2 --oneline` on local `master` for the Stage C checkpoint and its parent `f54e964` (Stage B). Earlier checkpoints include Stage A `207667e` and Stage 0 `b11bec3`. No publishing is authorised. Testing used disposable browser profiles and synthetic material only.
+**v0.5.4 · Stage D complete.** Stop for student review before Stage E. Use `git log -2 --oneline` on local `master` for the Stage D checkpoint and its parent `65a8c66` (Stage C). Earlier checkpoints include Stage B `f54e964`, Stage A `207667e` and Stage 0 `b11bec3`. No publishing is authorised. Stage D used synthetic data and disposable profiles.
 
 The workspace remains schema 1. Existing saved links stay unchanged on load. Use **Manage Question Papers → Reanalyse paper** to recalculate automatic links. The matcher preserves manual decisions, including rejected links.
 
@@ -14,6 +14,8 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 | --- | --- |
 | [index.html](./index.html) | App shell, navigation, views, forms, dialogs, and script order. |
 | [styles.css](./styles.css) | Shared styles, typography, and responsive layout. |
+| [planner.js](./planner.js) | Data validation, source lookup, estimates, scoring, allocation and edits. |
+| [planner-ui.js](./planner-ui.js) | Smart Study Mode and dashboard controls with [planner.css](./planner.css). |
 | [app.js](./app.js) | Workspace lifecycle, save and restore, hash routing, settings, rendering, and browser storage events. |
 | [workspace.js](./workspace.js) | Workspace factories, stable IDs, schema validation, exam scopes, progress, countdowns, and demo data. |
 | [editors.js](./editors.js) | Subject, unit, topic, alias, and exam-scope editors. |
@@ -50,7 +52,8 @@ The key is `preptrack.workspace`. It stores one JSON object with **schema versio
 
 | Record | Saved fields |
 | --- | --- |
-| Workspace | `version`, `student`, `exams`, `subjects`, and optional `papers` and `preparation` arrays. |
+| Workspace | `version`, `student`, `exams`, `subjects`, optional `papers` and `preparation` arrays, and optional `studyPlan`. |
+| Study plan | `start`, `settings` (mode, days, minutes, exam key, depth, coverage and subject choices with assumptions and patterns), `tasks`, `omitted` IDs, `warnings` and completed `history`. |
 | Preparation | `questionIds`, `manual`, `status`, `notes`, `outline`, nullable positive integer `minutes`, `subjectName`, `examKey`, `title`. Each question ID can belong to at most one record. |
 | Student | `name`, `programme`, `semester`, `academicSession`. |
 | Workspace exams | `midSem` and `endSem`, each with a `startDate`. |
@@ -80,6 +83,22 @@ The app validates JSON before loading or restoring it and prunes references to m
 - Unit marks can overlap across units when a question has links to more than one unit. Unknown marks are excluded from totals. Each paper has its own maximum attemptable marks.
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
+
+## Stage D verification and handoff
+
+**v0.5.4** adds the `#study` view and today's dashboard card. Both render on navigation through `showView`. The planner uses the existing plain scripts, workspace save path and bank grouping. No dependencies, requests, migrations or separate storage keys were added. See the [student guide](./README.md#smart-study-mode) for controls and examples.
+
+- `studySources` indexes live bank variants by original question ID and topics by topic ID. Unit links come from confirmed and automatic matches. Never infer them from question order. Tasks store a source ID, kind, subject ID, display labels, reason, initial status, date, minutes and two flags. The `done` flag records completion and `pinned` keeps an edit during replanning. Missing sources remain readable from the saved labels and cannot be checked off. After deleting or regrouping a representative question, recalculate to pick up current groups.
+- `studyPriority` uses 90 divided by days remaining plus one, or zero urgency without a date. Topic scores add 36 for an unobserved topic or 24 for an observed one. Questions add 12 per distinct paper up to five, twice known marks up to 20 marks, and a status adjustment. Needs Revision adds 45 or 65 in last-minute mode, In Progress adds 28, Not Started adds 22 and Prepared subtracts 20 in recall mode. Pattern matches get 10 plus up to 10 more for their share of attemptable marks. These are sorting points.
+- `makeStudyPlan` fills days from today in integer minutes. It reserves completions and edits first, retries displaced edits, then ranks eligible work daily. When coverage or a pattern is active, the lowest allocated minutes divided by relative unit weight wins, with priority breaking ties. Each subject's weights are scaled to average one. On the last day it tries to reserve a minimum fitting task per untouched unit. This is a greedy approach and may miss a better combination. There is no automatic splitting of a long task. No allocations beyond a known paper date.
+- `completeStudyTask` writes through `storePreparation` for a bank group or toggles exactly one topic. `studyFinished` also recognises work prepared elsewhere. `editStudyTask` checks free minutes before a move. `reorderStudyTask` pins the day to preserve order. `validStudyPlan` checks the optional data on load and restore, including daily totals. A plan can be replaced explicitly. Only one exam type is active at a time. The plan history and task labels remain in backups even after sources disappear.
+- Scope and status are read on view entry. Recalculate to refill a changed plan, update planning-time warnings or apply a changed paper date. Estimates and unit balance are approximate. Exam day is included, no exam times are stored. One repeating main-question format per selected subject is supported. Separate irregular sections are not modelled.
+
+**Checks performed** on isolated synthetic data
+
+- Node.js 22.23.2 passed the original 63 tests before edits and all 78 after implementation. The 15 new cases in `tests/planner.test.js` cover presets, day limits, subjects, unannounced/assumed/actual dates, custom scopes, patterns, coverage, task changes, rescheduling, bank sync, legacy data and backup validation.
+- Disposable headless Edge on loopback at 1366 × 768 and 375 × 768. Scheduled two subjects, edited a duration, completed a question, checked the unchanged linked topic and bank status, rescheduled, checked dashboard and exam-switch guard. At narrow width configured a custom 90-minute session and a five-main pattern, reordered and removed work, completed a task, then recalculated at 30 minutes. No horizontal overflow in the checked planner states. Reload and downloaded JSON restore on a second origin matched the workspace exactly. An early backup check raced the download. Waiting for the file resolved it. Mobile width emulation only, no physical phone or real student profile.
+- One synthetic Node timing for five subjects, 500 topics and 1,000 distinct questions across 40 papers took about 148 ms to create 30 days of 180 minutes with coverage enabled. 210 tasks, highest daily total 175 minutes. Excludes DOM rendering, storage and startup. Peak RAM and target Ryzen 5 performance were not measured.
 
 ## Stage C verification and handoff
 
@@ -124,7 +143,7 @@ The app validates JSON before loading or restoring it and prunes references to m
 1. **A complete.** Matching and unit-aware verification shipped locally. Never infer a unit from a question number unless the student has confirmed the exam pattern. Preserve confirmed and rejected links.
 2. **B complete.** Must-Do Questions and the practical tab are implemented. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
 3. **C complete.** Local English OCR and page review are implemented. Genuine photo and target-hardware verification remain outstanding.
-4. **D** Support single sessions and multi-day plans based on exam dates and daily available study time. Respect each time budget.
+4. **D complete.** Smart Study Mode supports single sessions and multi-day plans, daily budgets, scope, revision, task adjustments and history.
 5. **E** Integrate the dashboard, browser printing and usability improvements. Keep the interface compact, use student-friendly wording and prioritise working features.
 
 Keep the architecture simple, free and local. Test each stage, explain the logic, update README and HANDOVER, review staged contents and commit locally after successful checks. Preserve history. Do not publish.

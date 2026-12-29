@@ -1,6 +1,6 @@
 # PrepTrack
 
-PrepTrack is a semester preparation website for university students. Version 0.5.3 reads English text from photographs and scans. PrepTrack uses HTML, CSS and plain JavaScript with no accounts or backend. PDF.js and Tesseract.js run locally.
+PrepTrack is a semester preparation website for university students. Version 0.5.4 builds daily study plans and last-minute revision checklists from your syllabus and previous papers. PrepTrack uses HTML, CSS and plain JavaScript with no accounts or backend. PDF.js and Tesseract.js run locally.
 
 ## Run locally
 
@@ -19,6 +19,29 @@ If you're moving from a file URL, `localhost`, or another port, use **Download w
 - **Mid-Sem and End-Sem:** Expand a subject to set its paper date or select included units. Default scope is the first three units for Mid-Sem and the first five for End-Sem. Changing an exam's date or scope doesn't modify your syllabus. A topic completed in one panel is complete anywhere that topic appears.
 - **Dashboard:** See overall exam countdowns and a single date-ordered list of upcoming exam starts and papers, including dates that are today. The exam panels also show each paper's countdown, including unannounced and passed dates.
 - **Settings:** Edit academic details and overall start dates. **Reset workspace** asks for confirmation before deleting all PrepTrack data stored for this workspace in the current browser context.
+
+## Smart Study Mode
+
+Open **Smart Study Mode** from the sidebar or **Today's Study Plan**. Choose one exam and one or more subjects.
+
+- **Scheduled Preparation** starts today. Set the number of days (1–365), hours per day and study depth. The planner uses each subject's paper date from its exam panel. If it is unknown, enter an assumed date or leave it blank to use the whole study window. Assumptions stay in the plan. A semester exam start date can appear on the dashboard without becoming every subject's deadline.
+- **Last-Minute Preparation** creates one checklist for 30 minutes, 1, 2, 3 or 6 hours, or a custom number of minutes. It adds recall practice from prepared questions and gives extra priority to **Needs Revision**. A recall task starts unchecked even if the question is already prepared.
+- Both modes include exam day. Budget only time you actually have before the paper. There are no clock times or automatic breaks. The dashboard shows the next upcoming exam, today's budget, completions, minutes of unfinished work and up to three next tasks.
+
+### How the planner chooses tasks
+
+1. `studySources` collects the selected exam's Must-Do groups and included syllabus topics. It skips questions linked only to excluded units. Unlinked questions can appear as **Unit unconfirmed** and never count toward covering a unit. A multi-unit question counts once, against its first linked unit in syllabus order. Question numbers never determine unit membership.
+2. `studyPriority` adds points for closer dates, appearances across distinct papers, known marks, preparation status and a confirmed format match. Incomplete topics with no linked PYQ get extra weight. An exam tomorrow adds 45 points, an exam today adds 90. Historical frequency is evidence for choosing practice material, never a prediction.
+3. `studyEstimate` starts with 5 minutes for an MCQ, 25 for a written question worth at least 8 marks and 15 for other questions or topics. Quick review, in-depth study and last-minute revision scale those defaults. Your own Must-Do estimate takes precedence. Edit a checklist duration if you need a shorter review.
+4. `makeStudyPlan` reserves completed and adjusted work first. Each day it selects whole tasks that fit the remaining minutes and deadline. It can leave time unused. If work won't fit, check the warning and adjust time or scope.
+
+**Cover Every Unit** favours units with the least time allocated. On the last day the planner tries shorter tasks to leave room for untouched units. Open **Exam pattern** for a subject and check **Use my confirmed pattern** to specify main questions, attemptable marks per main, compulsory MCQs, long answers offered and required, and marks per question. Enter unit marks to give larger units more time, or leave equal values to divide time evenly. For example, two 2-mark MCQs and two attempted 8-mark answers use 20 marks per main. The example is optional. Patterns use a common structure per main question, with relative unit weights for uneven coverage. They guide practice without enforcing an exact mock exam.
+
+### Adjusting and saving a plan
+
+Use **Adjust** to change minutes or the date, move work up or down, or remove it. Clearing a date sets the task aside. Check off today's work to mark the corresponding Must-Do group **Prepared** or complete just the selected topic. Preparing a question leaves syllabus progress unchanged. Status changes from the bank and syllabus appear when you reopen the planner.
+
+**Reschedule unfinished** starts the same length of study window today. **Recalculate remaining plan** applies changed settings. Both keep completed sessions, edited durations, manually ordered days and removals. Adjusted tasks that no longer fit appear under **Unscheduled**. Use **Start new plan** to switch exams or replace unfinished work after confirmation. PrepTrack stores one active plan and completed history in the workspace backup. Recalculate after changing dates, scope or papers. Review any missing sources before studying.
 
 ## Prepare with Must-Do Questions
 
@@ -149,6 +172,8 @@ The workspace is stored only in that browser profile and at that site address (o
 | [image-import.js](./image-import.js) | Shares page review, retry and cancellation between the two importers. |
 | [import.js](./import.js) | Loads PDF.js, extracts page text, and runs the editable import preview. |
 | [papers.js](./papers.js) | Parses question text, validates paper records and calculates previous-paper statistics. |
+| [planner.js](./planner.js) | Builds and validates plans, calculates priorities and applies edits. |
+| [planner-ui.js](./planner-ui.js) | Connects settings, checklists and the dashboard using [planner.css](./planner.css). |
 | [question-bank.js](./question-bank.js) | Groups original variants and computes rank, filters and totals. |
 | [preparation.js](./preparation.js) | Validates optional preparation records, combines notes and preserves manual decisions. |
 | [question-bank-ui.js](./question-bank-ui.js) | Renders the bank, progress controls and archive using [question-bank.css](./question-bank.css). |
@@ -157,12 +182,12 @@ The workspace is stored only in that browser profile and at that site address (o
 | [paper-dashboard.js](./paper-dashboard.js) | Turns existing analysis results into the overview, charts, and searchable topic tables. |
 | [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
-Version 0.5.3 includes English OCR. Study planning and external AI services are outside this version.
+Version 0.5.4 runs study planning and English OCR on your device.
 
 ## Run regression tests
 
 From the project root, run `node --test` with Node.js 22 (verified on 22.23.2). No npm packages or server are required for the tests. Node.js is optional for using PrepTrack.
 
-The [tests](./tests/) load the existing scripts in an isolated JavaScript context and use synthetic records. They check workspace validation, older backup fields, exam scopes, syllabus merging, PDF row and table parsing, question extraction, matching decisions, marks, priority ranking, question grouping, manual corrections, persistence after paper changes, image validation, OCR cleanup and retry logic. To run one file, use `node --test tests/ranking.test.js`.
+The [tests](./tests/) load the existing scripts in an isolated JavaScript context and use synthetic records. They check workspace validation, older backup fields, exam scopes, syllabus merging, PDF row and table parsing, question extraction, matching decisions, marks, priority ranking, question grouping, manual corrections, persistence after paper changes, image validation, OCR cleanup, retry logic, planning, unit coverage, deadlines, adjustments and preparation updates. To run one file, use `node --test tests/ranking.test.js`.
 
 Browser checks are separate. Use a fresh profile or a disposable local origin and verify the setup screen is empty before testing. See [HANDOVER.md](./HANDOVER.md) for the checklist and the limits of the latest verification. Keep real student backups, personal notes, photographs and exam documents outside the served project folder and Git. Only commit synthetic test data.

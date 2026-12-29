@@ -81,6 +81,8 @@ function showView(moveFocus = false) {
     else link.removeAttribute("aria-current");
   }
 
+  if (active.id === "study") renderStudy();
+  if (active.id === "dashboard") renderToday();
   if (active.id === "must-do") renderBank();
   const heading = active.querySelector("h1");
   document.title = `${heading.textContent} | PrepTrack`;
