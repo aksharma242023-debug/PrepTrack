@@ -200,7 +200,10 @@ function renderUnit(subject, unit, context) {
   const title = element("h3", unit.name);
   title.id = `${context}-unit-${unit.id}`;
   title.tabIndex = -1;
-  block.append(title, progressBlock([unit], `${unit.name} progress`, "Unit progress"));
+  const section = subject.type === "practical" ? "Experiment" : "Unit";
+  block.append(title);
+  if (unit.teachingHours != null) block.append(element("p", `${unit.teachingHours} teaching hours`, "field-hint"));
+  block.append(progressBlock([unit], `${unit.name} progress`, `${section} progress`));
 
   if (unit.topics.length) {
     const list = element("ul", "", "topic-list");
@@ -275,6 +278,7 @@ function renderSubject(subject, exam, openSubjects) {
     );
   }
 
+  if (subject.teachingHours != null) content.append(element("p", `${subject.teachingHours} teaching hours`, "field-hint"));
   content.append(progressBlock(units, `${subject.name} progress`, "Subject progress"), controls);
   for (const unit of units) content.append(renderUnit(subject, unit, context));
   if (units.length === 0) {
@@ -319,6 +323,12 @@ function renderWorkspace() {
     : student.academicSession;
   document.querySelector("#demo-banner").hidden = !demoMode;
   document.querySelector(".reset-panel").hidden = demoMode;
+  document.querySelector("#download-workspace").hidden = demoMode;
+  const emptyTheory = workspace.subjects.filter((subject) =>
+    subject.type === "theory" && getProgress(subject.units).total === 0);
+  const warning = document.querySelector("#syllabus-warning");
+  warning.hidden = emptyTheory.length === 0;
+  warning.textContent = `No syllabus topics configured: ${emptyTheory.map((subject) => subject.name).join(", ")}.`;
   fillAcademicForm(settingsForm, workspace);
   renderUpcoming();
   renderDashboardSubjects();
@@ -340,7 +350,7 @@ setupForm.addEventListener("submit", (event) => {
   const details = readAcademicForm(setupForm);
   if (!details) return;
   const fields = new FormData(setupForm);
-  const subjects = [];
+  let subjects = [];
   for (const type of ["theory", "practical"]) {
     const names = parseSubjectLines(fields.get(type));
     if (names.some((subject) => !subject.name)) {
@@ -350,10 +360,17 @@ setupForm.addEventListener("submit", (event) => {
     for (const { name, code } of names) subjects.push(makeSubject(name, code, type));
   }
 
+  try {
+    if (setupImports.length) subjects = mergeSyllabus(subjects, setupImports).subjects;
+  } catch (error) {
+    showFormError(setupForm, error.message);
+    return;
+  }
   if (saved.unreadable && !window.confirm("Replace the unreadable saved workspace with this new workspace?")) return;
   workspace = makeWorkspace(details.student, details.examDates, subjects);
   saveWorkspace("Workspace created.");
   setupForm.reset();
+  clearSetupImport();
   goToView("dashboard");
 });
 
@@ -379,11 +396,46 @@ function resetWorkspace() {
   saved = { data: null, message: "" };
   workspace = null;
   setupForm.reset();
+  clearSetupImport();
   showStorageMessage("");
   goToView("setup");
 }
 
 document.querySelector("#reset-workspace").addEventListener("click", resetWorkspace);
+
+document.querySelector("#download-workspace").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(workspace, null, 2)], { type: "application/json" }));
+  const link = element("a");
+  link.href = url;
+  link.download = "preptrack-workspace.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+const workspaceFile = document.querySelector("#workspace-file");
+document.querySelector("#restore-workspace").addEventListener("click", () => workspaceFile.click());
+workspaceFile.addEventListener("change", async () => {
+  const file = workspaceFile.files[0];
+  workspaceFile.value = "";
+  if (!file || workspace) return;
+  let backup;
+  try {
+    backup = JSON.parse(await file.text());
+    if (!isValidWorkspace(backup)) throw new Error("Invalid backup");
+  } catch {
+    showFormError(setupForm, "This file is not a valid PrepTrack workspace backup.");
+    return;
+  }
+  if (workspace || !window.confirm("Restore this workspace backup instead of creating a new semester?")) return;
+  backup.subjects.forEach(pruneExamScopes);
+  workspace = backup;
+  saveWorkspace("Workspace backup restored.");
+  setupForm.reset();
+  clearSetupImport();
+  goToView("dashboard");
+});
 
 document.querySelector("#open-demo").addEventListener("click", () => {
   demoMode = true;
@@ -411,12 +463,14 @@ for (const button of document.querySelectorAll("[data-bulk-subject]")) {
 
 window.addEventListener("hashchange", () => {
   if (editor.open) editor.close();
+  if (importDialog.open) closeImport();
   document.querySelector("#settings-status").textContent = "";
   showView(true);
 });
 window.addEventListener("storage", (event) => {
   if (demoMode || (event.key !== storageKey && event.key !== null)) return;
   if (editor.open) editor.close();
+  if (importDialog.open) closeImport();
   saved = loadWorkspace();
   workspace = saved.data;
   showStorageMessage(saved.message);

@@ -1,12 +1,16 @@
 # PrepTrack
 
-PrepTrack is a semester preparation website for university students. Version 0.2 adds a personalised workspace, editable syllabuses, exam schedules, and browser storage. It uses HTML, CSS, and plain JavaScript with no accounts, backend, or dependencies.
+PrepTrack is a semester preparation website for university students. Version 0.3.1 improves local syllabus import for theory and practical PDFs with timetable-style columns. PrepTrack uses HTML, CSS, and plain JavaScript with no accounts or backend. Its only application dependency is the bundled PDF.js library.
 
 ## Run locally
 
-1. Keep the project files together and double-click [index.html](./index.html) to open it in your browser.
-2. Enter your programme, semester, and academic session, then select **Create workspace**. Your name, initial subjects, and dates are optional. **Explore demo** opens temporary example data and never saves it over your semester.
-3. Reopen the same file in the same browser profile to return to your workspace. If your browser blocks or does not retain storage for local files, serve this folder on localhost with a static server you already use and always reopen the same localhost address and port. LocalStorage on a file URL is browser-dependent.
+1. If PrepTrack is already running at `http://127.0.0.1:3000/index.html`, **keep using that exact address and browser profile** to retain your existing workspace.
+2. Otherwise serve this project folder with a static server, such as VS Code Live Preview. If Python is already installed, run `py -m http.server 3000 --bind 127.0.0.1` from the project folder on Windows (or use `python3` instead of `py` on macOS/Linux). Open `http://127.0.0.1:3000/index.html`. Don't run a second server on port 3000 if one is already running.
+3. Enter your programme, semester, and academic session, then select **Create workspace**. Your name, initial subjects, and dates are optional. **Explore demo** opens temporary example data without saving it.
+
+Opening the HTML file directly still works for manual editing and plain-text import. Serve it over localhost for PDF import: browsers can block loading PDF.js modules and workers from `file://`. No network connection is needed once the local server is running.
+
+If you're moving from a file URL, `localhost`, or another port, use **Download workspace backup** in Settings at the old address, then **Restore workspace backup** on the setup screen at the new address. Restoration is available only before creating a workspace and asks for confirmation. The backup contains your academic data and should be kept private.
 
 ## What you can do
 
@@ -15,6 +19,19 @@ PrepTrack is a semester preparation website for university students. Version 0.2
 - **Mid-Sem and End-Sem:** Expand a subject to set its paper date or select included units. Default scope is the first three units for Mid-Sem and the first five for End-Sem. Changing an exam's date or scope doesn't modify your syllabus. A topic completed in one panel is complete anywhere that topic appears.
 - **Dashboard:** See overall exam countdowns and a single date-ordered list of upcoming exam starts and papers, including dates that are today. The exam panels also show each paper's countdown, including unannounced and passed dates.
 - **Settings:** Edit academic details and overall start dates. **Reset workspace** asks for confirmation before deleting all PrepTrack data stored for this workspace in the current browser context.
+
+## Import a syllabus
+
+1. Select **Import syllabus** during setup or in **Subjects**. Choose one combined semester PDF or select several subject PDFs. You can also open **Paste plain text instead**.
+2. Compare the detected counts and editable preview with **Original text**. Review warnings, which can include unassigned lines or pages without selectable text. Edit subject names, codes, type, section titles, numbers, duration, or the topic lists. Source semester is informational and never changes your workspace semester. Uncheck subjects and sections you don't want; delete individual topic lines to omit them.
+3. For an unnamed section, enter a subject name or choose an existing subject from **Assign to subject**. Use **Split into a new subject** to move a unit out of an ambiguous section. **Review unassigned text** lets you edit unrecognised lines and send only the lines you keep to a section. You can also add blank subjects or units to the preview.
+4. Select **Confirm import**. Imports made during setup are staged until **Create workspace**. For existing workspaces, the import adds missing records without editing existing names, codes, dates, exam scopes, or topic completion. It skips matching topics within a unit; conflicting subject matches must be resolved in the preview.
+
+The parser recognises labelled headings such as `Subject: Data Structures | CS201`, `Course Name: Discrete Mathematics`, and code-title lines like `CS201 - Data Structures`. It understands Arabic and Roman unit numbers. For tables headed **Unit** or **Experiment**, **Topic** or **Description**, and **Duration** or **Hours**, PDF coordinates help reconstruct rows and keep teaching hours separate from syllabus content. Theory lists are split at clear separators outside parentheses; experiment descriptions stay together. Suggested missing numbers require explicit acceptance, and duplicate or conflicting practical descriptions remain separate for review.
+
+PDF text does not reliably preserve a document's visual hierarchy. Unfamiliar tables, missing duration columns, unusual wrapping, or unlabelled subject boundaries may need plain-text import or manual correction. Word joining is inferred from the space available in the title column, so compare reconstructed titles with the source. Image-only/scanned pages and password-protected or unreadable PDFs are not supported. Original text and PDF files are not stored in LocalStorage; only confirmed syllabus records are stored.
+
+PDF extraction uses locally bundled [Mozilla PDF.js 6.5.438](./vendor/pdfjs/VERSION.txt) with its worker and text resources. The [Apache 2.0 licence](./vendor/pdfjs/LICENSE) and the bundled resource licences are included. There are no runtime CDN calls or document uploads.
 
 ## How the data works
 
@@ -38,6 +55,9 @@ The workspace is stored only in that browser profile and at that site address (o
 | [styles.css](./styles.css) | Holds the colours, typography, spacing, and responsive layout. |
 | [workspace.js](./workspace.js) | Defines the data structure and handles IDs, save-file validation, scope, progress, countdowns, and demo data. |
 | [editors.js](./editors.js) | Builds the editing forms and applies validated changes to the workspace. |
+| [syllabus.js](./syllabus.js) | Detects subject and unit headings and merges reviewed drafts without replacing existing records. |
+| [pdf-layout.js](./pdf-layout.js) | Reconstructs text rows from PDF coordinates and recognises syllabus tables. |
+| [import.js](./import.js) | Loads PDF.js, extracts page text, and runs the editable import preview. |
 | [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
-Version 0.2 does not include PDF uploads, past-paper analysis, study planning, advanced practical tracking, or AI integration.
+Version 0.3.1 does not include OCR, past-paper analysis, smart study planning, or AI integration.

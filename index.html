@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="styles.css">
   <script src="workspace.js" defer></script>
   <script src="editors.js" defer></script>
+  <script src="syllabus.js" defer></script>
+  <script src="pdf-layout.js" defer></script>
+  <script src="import.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -23,7 +26,7 @@
       <a href="#practicals"><span aria-hidden="true">◇</span>Practicals</a>
       <a href="#settings"><span aria-hidden="true">⚙</span>Settings</a>
     </nav>
-    <p class="version">Version 0.2</p>
+    <p class="version">Version 0.3.1</p>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -57,6 +60,9 @@
               <textarea name="practical" rows="3" aria-describedby="setup-subjects-hint"></textarea>
             </label>
           </div>
+          <button class="button" type="button" data-import-syllabus="setup">Import syllabus</button>
+          <p id="setup-import-summary" class="field-hint" hidden></p>
+          <button class="link-button" id="clear-setup-import" type="button" hidden>Remove staged import</button>
         </fieldset>
         <p class="form-error" role="alert" hidden></p>
         <div class="form-actions">
@@ -64,6 +70,10 @@
           <button class="button" id="open-demo" type="button">Explore demo</button>
         </div>
       </form>
+      <div class="section-actions transfer-actions">
+        <button class="link-button" id="restore-workspace" type="button">Restore workspace backup</button>
+        <input id="workspace-file" type="file" accept=".json,application/json" hidden>
+      </div>
     </section>
 
     <section id="dashboard" aria-labelledby="dashboard-title" hidden>
@@ -71,6 +81,7 @@
         <h1 id="dashboard-title" tabindex="-1">Semester overview</h1>
         <p id="dashboard-session"></p>
       </header>
+      <p class="notice" id="syllabus-warning" hidden></p>
 
       <section class="content-section" aria-labelledby="exams-title">
         <h2 id="exams-title">Exams</h2>
@@ -134,7 +145,9 @@
       <div class="section-actions">
         <button class="button primary" type="button" data-add-subject="theory">Add subject</button>
         <button class="button" type="button" data-bulk-subject="theory">Add in bulk</button>
+        <button class="button" type="button" data-import-syllabus="subjects">Import syllabus</button>
       </div>
+      <p id="subject-import-result" class="field-hint" role="status"></p>
       <div id="semester-subjects"></div>
     </section>
 
@@ -146,7 +159,9 @@
       <div class="section-actions">
         <button class="button primary" type="button" data-add-subject="practical">Add practical</button>
         <button class="button" type="button" data-bulk-subject="practical">Add in bulk</button>
+        <button class="button" type="button" data-import-syllabus="practicals">Import syllabus</button>
       </div>
+      <p id="practical-import-result" class="field-hint" role="status"></p>
       <div id="practical-subjects"></div>
     </section>
 
@@ -163,6 +178,9 @@
           <output id="settings-status"></output>
         </div>
       </form>
+      <div class="section-actions transfer-actions">
+        <button class="link-button" id="download-workspace" type="button">Download workspace backup</button>
+      </div>
       <section class="content-section surface empty-state reset-panel" aria-labelledby="reset-title">
         <h2 id="reset-title">Reset workspace</h2>
         <p>Remove your semester, subjects, schedule, and progress from this browser.</p>
@@ -181,6 +199,61 @@
         <button class="button" id="editor-cancel" type="button">Cancel</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="syllabus-import" aria-labelledby="import-title">
+    <div class="import-heading">
+      <h2 id="import-title">Import syllabus</h2>
+      <button class="button" id="close-import" type="button">Close</button>
+    </div>
+    <p class="field-hint">Choose one combined PDF or several subject PDFs. Files are processed on this device.</p>
+    <div class="import-controls">
+      <label class="field">Syllabus PDFs
+        <input id="syllabus-files" type="file" accept=".pdf,application/pdf" multiple>
+      </label>
+      <details id="text-fallback">
+        <summary>Paste plain text instead</summary>
+        <label class="field">Syllabus text
+          <textarea id="syllabus-text" rows="5" aria-describedby="text-import-hint"></textarea>
+        </label>
+        <p id="text-import-hint" class="field-hint">Use “Subject: Name | Code”, then a unit heading and one topic per line. You can copy text from the source pane.</p>
+        <button class="button" id="parse-text" type="button">Preview text</button>
+      </details>
+    </div>
+    <p id="import-status" role="status"></p>
+    <div id="import-review" class="import-review" hidden>
+      <p id="import-summary"></p>
+      <details id="import-warnings" hidden>
+        <summary>Review warnings</summary>
+        <ul></ul>
+      </details>
+      <details id="import-unassigned" hidden>
+        <summary>Review unassigned text</summary>
+        <label class="field">Unassigned lines (not imported unless added)
+          <textarea rows="3"></textarea>
+        </label>
+        <label class="field">Destination section
+          <select id="unassigned-destination"></select>
+        </label>
+        <button class="button" id="assign-import-lines" type="button">Add lines to section</button>
+      </details>
+      <div class="import-columns">
+        <section class="source-pane" aria-labelledby="source-title">
+          <h3 id="source-title">Original text</h3>
+          <pre id="import-source" tabindex="0"></pre>
+        </section>
+        <section aria-labelledby="preview-title">
+          <h3 id="preview-title">Editable preview</h3>
+          <p class="field-hint">Uncheck anything to skip it. Select an existing subject for unassigned material, or name a new subject. Matches add missing units and topics without replacing records.</p>
+          <div id="import-drafts"></div>
+          <button class="button" id="add-import-subject" type="button">Add subject to preview</button>
+        </section>
+      </div>
+      <p id="import-error" class="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="button primary" id="confirm-import" type="button">Confirm import</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- Setup and Settings share the same academic fields. -->
