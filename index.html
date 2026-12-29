@@ -30,6 +30,7 @@
   <script src="planner-ui.js" defer></script>
   <link rel="stylesheet" href="print.css">
   <script src="print.js" defer></script>
+  <link rel="stylesheet" href="design.css">
   <script src="app.js" defer></script>
   <script src="image-import.js" defer></script>
 </head>
@@ -37,16 +38,19 @@
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="sidebar">
-    <a class="wordmark" href="#dashboard">PrepTrack<span aria-hidden="true">.</span></a>
-    <nav class="site-nav" aria-label="Main navigation" hidden>
-      <a href="#dashboard"><span aria-hidden="true">⌂</span>Dashboard</a>
-      <a href="#mid-sem"><span aria-hidden="true">◐</span>Mid-Sem</a>
-      <a href="#end-sem"><span aria-hidden="true">○</span>End-Sem</a>
-      <a href="#subjects"><span aria-hidden="true">≡</span>Subjects</a>
-      <a href="#must-do"><span aria-hidden="true">◇</span>Must-Do Questions</a>
-      <a href="#study"><span aria-hidden="true">✓</span>Smart Study Mode</a>
-      <a href="#papers"><span aria-hidden="true">▤</span>Previous Papers</a>
-      <a href="#settings"><span aria-hidden="true">⚙</span>Settings</a>
+    <a class="wordmark" href="#dashboard" aria-label="PrepTrack home">
+      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#253f34"/><path fill="#fffdf4" d="M8 11l11-5v6L8 17zm0 9 11-5v6L8 26z"/><path fill="#cddda7" d="M22 14l6-3v12L15 30v-6l7-3z"/></svg>PrepTrack
+    </a>
+    <button class="button" id="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button>
+    <nav class="site-nav" id="navigation" aria-label="Main navigation" hidden>
+      <a href="#dashboard"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Dashboard</a>
+      <a href="#subjects"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Subjects</a>
+      <a href="#mid-sem"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 6h18v15H3z M7 3v5m10-5v5M3 11h18m-14 5h5"/></svg>Mid-Sem</a>
+      <a href="#end-sem"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 6h18v15H3z M7 3v5m10-5v5M3 11h18m-12 5 2 2 4-4"/></svg>End-Sem</a>
+      <a href="#papers"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M8 3h9l4 4v11H8z M4 7v14h12M12 10h5m-5 4h5"/></svg>Previous Papers</a>
+      <a href="#must-do"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M5 3h14v18l-7-5-7 5z M9 9l2 2 4-4"/></svg>Must-Do</a>
+      <a href="#study"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 5h9a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h9m0 0a3 3 0 1 1 6 0 3 3 0 1 1-6 0"/></svg>Study Plan</a>
+      <a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Settings</a>
     </nav>
     <p class="version">Version 0.5.5</p>
   </header>
@@ -54,6 +58,7 @@
   <main id="main-content" tabindex="-1">
     <div class="workspace-heading" id="workspace-heading" hidden>
       <p id="workspace-details"></p>
+      <time id="current-date"></time>
       <div id="demo-banner" hidden>
         <strong>Demo mode</strong>
         <button type="button" class="link-button" id="exit-demo">Exit demo</button>
@@ -62,7 +67,7 @@
 
     <noscript><p>Enable JavaScript to set up and use PrepTrack.</p></noscript>
     <p class="notice" id="storage-message" role="status" hidden></p>
-    <p class="visually-hidden" id="app-status" role="status"></p>
+    <p class="save-status" id="app-status" role="status"></p>
 
     <section id="setup" aria-labelledby="setup-title" hidden>
       <header class="view-heading">

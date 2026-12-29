@@ -86,6 +86,10 @@ The app validates JSON before loading or restoring it and prunes references to m
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
 
+## Design system and shell
+
+Stage E checkpoint 065e136. design.css extends shared tokens and responsive controls. Sidebar routes and keyboard focus are preserved, with original inline SVG icons and a mobile disclosure menu at 50rem. Checked the shell in isolated Edge at 1366 and 375 pixels. The page-specific redesign follows separately.
+
 ## Stage E functionality
 
 Optional HH:mm startTime values on exams and individual papers. minutesToPaper uses local full minutes. makeStudyPlan counts earlier pending work toward each cutoff. Active roadmaps refresh on data saves and expired windows. No backlog count or list in the UI. The schedule still retains edits and omitted IDs. print.js builds selected bank or session documents from live data. The native print flow defaults to excluding notes. Schema stays at 1.

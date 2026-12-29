@@ -1,10 +1,28 @@
 const views = [...document.querySelectorAll("main > section")];
 const navigation = document.querySelector(".site-nav");
+const menuToggle = document.getElementById("menu-toggle");
+function toggleMenu(open) {
+  menuToggle.setAttribute("aria-expanded", String(open));
+  navigation.classList.toggle("expanded", open);
+}
+menuToggle.onclick = () => toggleMenu(!navigation.classList.contains("expanded"));
+navigation.onclick = () => toggleMenu(false);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && navigation.classList.contains("expanded")) {
+    toggleMenu(false);
+    menuToggle.focus();
+  }
+});
 const navLinks = navigation.querySelectorAll("a");
 const setupForm = document.querySelector("#setup-form");
 const settingsForm = document.querySelector("#settings-form");
 const storageMessage = document.querySelector("#storage-message");
 const appStatus = document.querySelector("#app-status");
+let statusTimer;
+new MutationObserver(() => {
+  clearTimeout(statusTimer);
+  if (appStatus.textContent) statusTimer = setTimeout(() => { appStatus.textContent = ""; }, 2800);
+}).observe(appStatus, { childList: true });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" });
 
 let saved = loadWorkspace();
@@ -74,7 +92,10 @@ function showView(moveFocus = false) {
     : document.querySelector("#setup");
 
   for (const view of views) view.hidden = view !== active;
-  navigation.hidden = !workspace;
+  navigation.hidden = menuToggle.hidden = !workspace;
+  toggleMenu(false);
+  document.getElementById("current-date").textContent = new Date().toLocaleDateString("en-GB",
+    { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   document.querySelector("#workspace-heading").hidden = !workspace;
 
   for (const link of navLinks) {
@@ -91,7 +112,10 @@ function showView(moveFocus = false) {
   if (active.id === "must-do") renderBank();
   const heading = active.querySelector("h1");
   document.title = `${heading.textContent} | PrepTrack`;
-  if (moveFocus) heading.focus();
+  if (moveFocus) {
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
 }
 
 function goToView(id) {
