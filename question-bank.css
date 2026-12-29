@@ -1,0 +1,159 @@
+.subject-tabs {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.subject-tabs a {
+  padding: var(--space-2);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.subject-tabs a[aria-current] {
+  box-shadow: inset 0 -3px var(--green);
+}
+
+.bank-toolbar, .bank-merge {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.bank-toolbar .field {
+  flex: 1 1 7rem;
+}
+
+#must-do .bank-toolbar:first-of-type .field:first-child, .bank-merge .field {
+  flex: 3 1 14rem;
+}
+
+#bank-papers {
+  padding-block: var(--space-2);
+}
+
+#must-do select {
+  font-size: var(--text-small);
+  min-height: 2.35rem;
+  padding: var(--space-1);
+  text-overflow: ellipsis;
+}
+
+#bank-summary {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+#bank-summary strong {
+  display: block;
+  font-size: var(--text-large);
+  color: var(--green);
+}
+
+#bank-sample {
+  margin-top: var(--space-1);
+}
+
+#bank-results, #bank-archive {
+  overflow-wrap: anywhere;
+}
+
+#bank-results h2 {
+  font: 600 var(--text-large) var(--heading-font);
+  margin-block: var(--space-4) var(--space-2);
+}
+
+.bank-row, #bank-archive {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.bank-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 10rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bank-line h3, #bank-archive h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.bank-line select {
+  margin: 0;
+}
+
+.bank-frequency {
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.bank-row summary, #bank-archive summary {
+  color: var(--green);
+  font-size: var(--text-small);
+  cursor: pointer;
+  padding-top: var(--space-1);
+}
+
+.bank-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 9rem;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.bank-source, #bank-archive h3 {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-small);
+}
+
+.bank-source p, #bank-archive p {
+  white-space: pre-wrap;
+}
+
+.bank-source button + button {
+  margin-left: var(--space-3);
+}
+
+@media (max-width: 56rem) {
+  .bank-fields { grid-template-columns: 1fr; }
+  .bank-line { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .bank-line select { grid-column: 2 / 4; }
+  #bank-summary { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 35rem) {
+  .bank-row, #bank-summary { padding: var(--space-2); }
+  #bank-summary { grid-template-columns: repeat(2, 1fr); }
+  #bank-summary div:last-child { grid-column: 1 / -1; }
+}
+
+@media (min-width: 35.01rem) {
+  #bank-toggle { display: none; }
+}
+
+@media (max-width: 35rem) {
+  #bank-toggle[aria-expanded="false"] + #bank-filters { display: none; }
+  #must-do .view-heading { margin-block: var(--space-2); }
+  #must-do .view-heading p { font-size: var(--text-small); }
+  #must-do .bank-toolbar:first-of-type {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--space-1);
+  }
+  #bank-summary { gap: var(--space-1) var(--space-3); }
+  #bank-summary strong { font-size: 1rem; }
+  #bank-summary div { display: flex; gap: var(--space-1); flex-wrap: wrap; align-items: center; }
+  #bank-papers { text-align: right; }
+}

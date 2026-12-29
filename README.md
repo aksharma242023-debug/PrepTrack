@@ -1,6 +1,6 @@
 # PrepTrack
 
-PrepTrack is a semester preparation website for university students. Version 0.5.1 improves topic matching and helps you review one unresolved question at a time. PrepTrack uses HTML, CSS, and plain JavaScript with no accounts or backend. Its only application dependency is the bundled PDF.js library.
+PrepTrack is a semester preparation website for university students. Version 0.5.2 builds a Must-Do question bank from your saved previous papers and tracks preparation separately for each exam. PrepTrack uses HTML, CSS, and plain JavaScript with no accounts or backend. Its only application dependency is the bundled PDF.js library.
 
 ## Run locally
 
@@ -14,11 +14,33 @@ If you're moving from a file URL, `localhost`, or another port, use **Download w
 
 ## What you can do
 
-- **Subjects and Practicals:** Add, edit, categorise, or delete subjects. Add, rename, or remove units and topics. New theory subjects get five editable units; practical subjects start without units. Tick a topic to mark it complete and untick it to mark it pending.
+- **Subjects** has Theory and Practicals tabs. Add, edit, categorise, or delete subjects. Add, rename, or remove units and topics. New theory subjects get five editable units; practical subjects start without units. Tick a topic to mark it complete and untick it to mark it pending.
 - **Bulk entry:** Paste one item per line. Subject lists also accept `Subject name | Optional code`. Blank lines are ignored. You can enter initial subjects in setup or add subjects, units, and topics in bulk later.
 - **Mid-Sem and End-Sem:** Expand a subject to set its paper date or select included units. Default scope is the first three units for Mid-Sem and the first five for End-Sem. Changing an exam's date or scope doesn't modify your syllabus. A topic completed in one panel is complete anywhere that topic appears.
 - **Dashboard:** See overall exam countdowns and a single date-ordered list of upcoming exam starts and papers, including dates that are today. The exam panels also show each paper's countdown, including unannounced and passed dates.
 - **Settings:** Edit academic details and overall start dates. **Reset workspace** asks for confirmation before deleting all PrepTrack data stored for this workspace in the current browser context.
+
+## Prepare with Must-Do Questions
+
+1. Save at least one paper in **Previous Papers**. Open **Must-Do Questions** and select the subject and Mid-Sem or End-Sem. No second import is needed. **Manage papers** opens that subject and exam.
+2. **Priority-wise** shows the ranked list. **Unit-wise** shows prepared counts for the displayed groups in each unit. A question linked to two units appears under both and counts once in the overall summary. Questions without confirmed or automatic links appear under **Unassigned**.
+3. Filter by unit, type (including MCQ and long answer), marks, year or status. On phones, expand **Filters**. Each matching group needs a single appearance that meets all the source filters. Ranks, source counts and the summary still describe the full subject and exam.
+4. Tick the checkbox for **Prepared**. Untick for **Not Started**. The status menu also offers **In Progress** and **Needs Revision**. Pending includes all three unfinished statuses. The revision count is a subset of pending. Preparation percentage is prepared groups divided by all groups, rounded to the nearest percent. Topic completion and historical coverage stay independent.
+5. Expand a question to see wording, tasks, options, marks, linked topics and original papers. Personal notes, answer outlines and positive whole-minute estimates save to the browser as you type. Keep a private JSON backup, including any notes you want to retain.
+
+### Reading the ranking
+
+**↑3** means three distinct saved papers. Two appearances in the same paper increase the question count but add only one paper. With one paper there is insufficient evidence of repetition across exams. Ranks describe the saved history only.
+
+More papers rank first, then more individual appearances. For ties, PrepTrack prefers units in the selected exam scope, followed by unassigned questions and then outside-scope questions. Further ties favour long answers, then eight-mark long answers, then higher total known marks and finally alphabetical order. A written question labelled long or worth at least five marks is treated as long answer. MCQs keep their own type. Unknown marks stay unknown. You can filter for any recorded mark value.
+
+### Correcting a group
+
+The bank compares wording and required work. “Explain Dijkstra’s algorithm” and “Describe Dijkstra’s shortest path algorithm” group together. An explicit request for an example stays separate. A shared topic alone never merges two questions. Different notation, unseen paraphrases or missing diagrams can require manual correction.
+
+Use **Merge with** and **Merge questions** to prepare two groups together. Both sets of notes and outlines are kept, differing statuses become In Progress and the longer time estimate is used. **Split out** separates one appearance and copies the preparation details to both sides. Original paper records are unchanged.
+
+Edits retaining the same question ID keep preparation. New matching variants inherit progress unless a prior split makes the match ambiguous. If the last source disappears after removal or replacement, open **Archived preparation** below the list. Archived entries remain available to read or copy and are excluded from progress. A replacement has fresh question IDs, so check archived notes before preparing the replacement. Resetting a workspace also removes its archive.
 
 ## Analyse previous papers
 
@@ -100,17 +122,20 @@ The workspace is stored only in that browser profile and at that site address (o
 | [pdf-layout.js](./pdf-layout.js) | Reconstructs text rows from PDF coordinates and recognises syllabus tables. |
 | [import.js](./import.js) | Loads PDF.js, extracts page text, and runs the editable import preview. |
 | [papers.js](./papers.js) | Parses question text, validates paper records and calculates previous-paper statistics. |
+| [question-bank.js](./question-bank.js) | Groups original variants and computes rank, filters and totals. |
+| [preparation.js](./preparation.js) | Validates optional preparation records, combines notes and preserves manual decisions. |
+| [question-bank-ui.js](./question-bank-ui.js) | Renders the bank, progress controls and archive using [question-bank.css](./question-bank.css). |
 | [matching.js](./matching.js) | Checks topic evidence, resolves competing matches and suggests units for review. |
 | [paper-ui.js](./paper-ui.js) | Builds the previous-paper editor, review queue, analyses, and question drill-downs. |
 | [paper-dashboard.js](./paper-dashboard.js) | Turns existing analysis results into the overview, charts, and searchable topic tables. |
 | [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
-Version 0.5.1 does not include OCR, smart study planning, or AI integration.
+Version 0.5.2 does not include OCR, smart study planning, or AI integration.
 
 ## Run regression tests
 
 From the project root, run `node --test` with Node.js 22 (verified on 22.23.2). No npm packages or server are required for the tests. Node.js is optional for using PrepTrack.
 
-The [tests](./tests/) load the existing scripts in an isolated JavaScript context and use synthetic records. They check workspace validation, older backup fields, exam scopes, syllabus merging, PDF row and table parsing, question extraction, matching decisions, marks and priority ranking. To run one file, use `node --test tests/ranking.test.js`.
+The [tests](./tests/) load the existing scripts in an isolated JavaScript context and use synthetic records. They check workspace validation, older backup fields, exam scopes, syllabus merging, PDF row and table parsing, question extraction, matching decisions, marks, priority ranking, question grouping, manual corrections and persistence after paper changes. To run one file, use `node --test tests/ranking.test.js`.
 
 Browser checks are separate. Use a fresh profile or a disposable local origin and verify the setup screen is empty before testing. See [HANDOVER.md](./HANDOVER.md) for the checklist and the limits of the latest verification. Keep real student backups, personal notes, photographs and exam documents outside the served project folder and Git. Only commit synthetic test data.

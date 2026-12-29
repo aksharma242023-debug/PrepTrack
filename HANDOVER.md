@@ -2,7 +2,7 @@
 
 ## Version and status
 
-**v0.5.1 · Stage A complete.** Stop for student review before Stage B. The local history on `master` includes the v0.4.4 checkpoint `a581f84` and Stage 0 tests `b11bec3`. Use `git log -3 --oneline` to locate the Stage A checkpoint. No publishing is authorised.
+**v0.5.2 · Stage B complete.** Stop for student review before Stage C. On local `master`, run `git log -4 --oneline` to find the Stage B checkpoint above Stage A (`207667e`), Stage 0 (`b11bec3`) and v0.4.4 (`a581f84`). No publishing is authorised. The student reported personally confirming two DBMS questions in Stage A. No student workspace was used for Stage B tests.
 
 The workspace remains schema 1. Existing saved links stay unchanged on load. Use **Manage Question Papers → Reanalyse paper** to recalculate automatic links. The matcher preserves manual decisions, including rejected links.
 
@@ -25,6 +25,9 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 | [paper-ui.js](./paper-ui.js) | Paper import, preview and editing, question verification, paper management, and topic drill-downs. |
 | [paper-dashboard.js](./paper-dashboard.js) | Overview, charts, ranking, board filters, and per-panel expansion state. |
 | [paper-dashboard.css](./paper-dashboard.css) | Compact Previous Papers layout, chart styles, and responsive analysis tables. |
+| [question-bank.js](./question-bank.js) | Question signatures, grouping, ranking, scope, filters and progress calculations. |
+| [preparation.js](./preparation.js) | Optional record validation, merge, split, archive and synchronisation. |
+| [question-bank-ui.js](./question-bank-ui.js) | Must-Do controls and lazy creation of details. [question-bank.css](./question-bank.css) styles the bank and subject tabs. |
 | [vendor/pdfjs/](./vendor/pdfjs/) | Local PDF.js 6.5.438, worker, resources, and licence. |
 
 ## Working features
@@ -34,6 +37,7 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 - Import syllabuses from text-readable PDFs or pasted text. Review and edit the draft, assign unrecognised text, and merge confirmed additions while preserving existing completion and exam settings.
 - Import previous papers from PDFs, pasted text, or manual entry. Review extracted question parts, options, tasks, and marks. Confirm, correct, or remove topic matches. View, edit, reanalyse, replace, or delete papers from **Manage Question Papers**.
 - See historical coverage, question counts by unit, and three independently expandable topic tables. Search and unit filters apply to the tables. **Questions Needing Your Help** prioritises uncertain and unmatched questions, with optional verification of automatic links.
+- **Must-Do Questions** groups saved variants per subject and exam with filters, priority and unit views, sources, manual corrections and four statuses. Practicals moved under Subjects. The old `#practicals` URL opens the correct tab.
 - Download a JSON workspace backup from Settings. Restore it from the setup screen before creating a workspace. Workspace reset requires confirmation.
 
 ## LocalStorage structure
@@ -42,7 +46,8 @@ The key is `preptrack.workspace`. It stores one JSON object with **schema versio
 
 | Record | Saved fields |
 | --- | --- |
-| Workspace | `version`, `student`, `exams`, `subjects`, and optional `papers`. |
+| Workspace | `version`, `student`, `exams`, `subjects`, and optional `papers` and `preparation` arrays. |
+| Preparation | `questionIds`, `manual`, `status`, `notes`, `outline`, nullable positive integer `minutes`, `subjectName`, `examKey`, `title`. Each question ID can belong to at most one record. |
 | Student | `name`, `programme`, `semester`, `academicSession`. |
 | Workspace exams | `midSem` and `endSem`, each with a `startDate`. |
 | Subject | `id`, `name`, `code`, `type` (`theory` or `practical`), `units`, optional `teachingHours`, and `exams`. Each subject exam has `paperDate` and `includedUnitIds`. |
@@ -72,6 +77,16 @@ The app validates JSON before loading or restoring it and prunes references to m
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
 
+## Stage B verification and handoff
+
+- `bankSignature` makes a comparison key from the stem, task list and options. A small set of wording substitutions groups compatible requests. Numerical or symbolic problems and MCQs use more conservative comparisons. No grouping by topic alone. Missing context or external figures can still make two identical stems mean different things.
+- `buildQuestionBank` uses a Map to collect matching variants. A Set of paper IDs counts each paper once. It orders by distinct papers, question count, scope, long-answer flag, eight-mark long-answer flag, sum of known marks and text. Unit links use confirmed and automatic topic IDs only. The overall total counts a multi-unit group once. Unit-wise counts reflect filters.
+- `storePreparation` saves only touched groups, using stable IDs rather than ranks. Manual groups override automatic keys. A new variant can join one matching manual group. A tie between split groups keeps new variants separate. Merge combines unique notes and outlines, takes the longer estimate and resolves status differences to In Progress. Split copies preparation to both groups. Neither action changes the source papers.
+- `syncPreparation` runs after paper saves to associate new variants with existing records. `archivedPreparation` finds groups with no remaining question IDs in live papers. This read-only archive is workspace-wide and included in backups. It does not reassign orphaned notes to new IDs. Notes and status changes use `persistWorkspace` to save without rebuilding the entire application on each keystroke. Watch browser capacity for very long notes.
+- All 49 Node tests passed, including 33 previous tests and 16 new tests in [question-bank.test.js](./tests/question-bank.test.js). A single synthetic local run grouped 250 appearances into 115 groups in about 20 ms, excluding rendering. This is not a target-laptop benchmark.
+- Isolated Edge checks at 1366 × 768 and 375 × 768 covered the practical tab, one-paper warning, status controls, filtered lists, multi-paper counts, viewing sources, notes, outline, estimate, merging, splitting, exam isolation, mobile filter toggle, unit view and keyboard focus. Reload and restore on a second origin matched the downloaded JSON. After replacement and deletion of all test papers, notes and outlines were visible in the archive. Only synthetic fixtures were used. A physical phone and comprehensive accessibility audit remain untested.
+- To repeat manually, start on a disposable origin, save a paper, prepare a question and add notes. Import another variant in a different year. Verify ↑2 and the original notes. Merge and split, reload, then export and restore on a second disposable origin. Remove all synthetic sources and inspect the archive. Never run deletion checks on a student's origin.
+
 ## Stage A verification and handoff
 
 - Run `node --test` from the project root. All 33 tests passed, including the original 21. [Unit and matching tests](./tests/unit-matching.test.js) cover ambiguity, generic words, overlapping phrases, multiple links, MCQs, rejection, printed unit hints and analysis updates. The helper loads matching.js in browser script order.
@@ -91,7 +106,7 @@ The app validates JSON before loading or restoring it and prunes references to m
 ## Approved direction after review
 
 1. **A complete.** Matching and unit-aware verification shipped locally. Never infer a unit from a question number unless the student has confirmed the exam pattern. Preserve confirmed and rejected links.
-2. **B** Add Must-Do Questions and move practicals under Subjects without losing data. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
+2. **B complete.** Must-Do Questions and the practical tab are implemented. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
 3. **C** Add local, on-demand OCR and image review. Measure against authorised original photos and paper text. Evaluate memory and speed on a Ryzen 5 laptop with 8 GB RAM.
 4. **D** Support single sessions and multi-day plans based on exam dates and daily available study time. Respect each time budget.
 5. **E** Integrate the dashboard, browser printing and usability improvements. Keep the interface compact, use student-friendly wording and prioritise working features.

@@ -34,8 +34,7 @@ function showStorageMessage(message) {
   storageMessage.hidden = !message;
 }
 
-function saveWorkspace(message, focusId, announce = true) {
-  prunePaperLinks(workspace);
+function persistWorkspace(message) {
   if (!demoMode) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(workspace));
@@ -47,6 +46,12 @@ function saveWorkspace(message, focusId, announce = true) {
     }
   }
 
+  return message;
+}
+
+function saveWorkspace(message, focusId, announce = true) {
+  prunePaperLinks(workspace);
+  message = persistWorkspace(message);
   renderWorkspace();
   appStatus.textContent = announce ? message : "";
   if (focusId) document.getElementById(focusId)?.focus();
@@ -55,7 +60,14 @@ function saveWorkspace(message, focusId, announce = true) {
 
 function showView(moveFocus = false) {
   // Hash navigation keeps direct links and browser Back/Forward working.
-  const requested = window.location.hash.slice(1);
+  const practicals = window.location.hash === "#practicals";
+  const requested = practicals ? "subjects" : window.location.hash.slice(1);
+  document.querySelector("#theory-panel").hidden = practicals;
+  document.querySelector("#practicals").hidden = !practicals;
+  for (const tab of document.querySelectorAll(".subject-tabs a")) {
+    if (tab.hash === (practicals ? "#practicals" : "#subjects")) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
   const active = workspace
     ? views.find((view) => view.id === requested && view.id !== "setup") || document.querySelector("#dashboard")
     : document.querySelector("#setup");
@@ -69,6 +81,7 @@ function showView(moveFocus = false) {
     else link.removeAttribute("aria-current");
   }
 
+  if (active.id === "must-do") renderBank();
   const heading = active.querySelector("h1");
   document.title = `${heading.textContent} | PrepTrack`;
   if (moveFocus) heading.focus();

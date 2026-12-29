@@ -119,6 +119,7 @@ function isValidWorkspace(data) {
       }
     }
   }
+  if (data.preparation !== undefined && !validPreparation(data.preparation)) return false;
   if (data.papers !== undefined) {
     if (!Array.isArray(data.papers) || !data.papers.every(validPaper)) return false;
     for (const paper of data.papers) {

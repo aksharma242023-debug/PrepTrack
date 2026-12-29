@@ -848,6 +848,7 @@ function savePaperDrafts() {
   } else {
     workspace.papers = next;
   }
+  syncPreparation(workspace);
   const returnFocus = paperEditorFocus;
   closePaperEditor();
   saveWorkspace("Papers saved. Analysis updated.");
