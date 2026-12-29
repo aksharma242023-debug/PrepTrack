@@ -2,9 +2,9 @@
 
 ## Version and status
 
-The current working implementation is **v0.4.4**, as shown in the app and README. This milestone refined the Previous Papers dashboard, including the Historical Topic Coverage chart, review counts, compact tables, and paper management. The dashboard uses the existing extraction, matching, ranking, and storage logic. An earlier browser verification used the DBMS syllabus and the 2026–27 end-semester paper in a disposable workspace. [index.html](./index.html) · [README.md](./README.md)
+**v0.5.1 · Stage A complete.** Stop for student review before Stage B. The local history on `master` includes the v0.4.4 checkpoint `a581f84` and Stage 0 tests `b11bec3`. Use `git log -3 --oneline` to locate the Stage A checkpoint. No publishing is authorised.
 
-**Stage 0 complete.** Local checkpoint `a581f84` on `master` preserves the v0.4.4 app on top of v0.3.1 (`746b638`). The following commit adds tests and documentation only. Run `git log -2 --oneline` for both hashes. No application logic or workspace schema changed in Stage 0. Wait for student review before Stage A.
+The workspace remains schema 1. Existing saved links stay unchanged on load. Use **Manage Question Papers → Reanalyse paper** to recalculate automatic links. The matcher preserves manual decisions, including rejected links.
 
 ## Architecture
 
@@ -20,7 +20,8 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 | [import.js](./import.js) | Lazy loads PDF.js and its worker, extracts text, and handles syllabus import previews and warnings. |
 | [pdf-layout.js](./pdf-layout.js) | Reconstructs PDF text rows from coordinates and recognises syllabus tables. |
 | [syllabus.js](./syllabus.js) | Parses syllabus drafts and merges reviewed imports with existing records. |
-| [papers.js](./papers.js) | Parses past questions, suggests and prunes links, validates paper records, and computes analysis. |
+| [papers.js](./papers.js) | Parses questions, prunes links, validates paper records and computes analysis. |
+| [matching.js](./matching.js) | Builds the topic index, finds evidence, resolves competing matches, suggests units and reanalyses papers. Load after papers.js and before paper-ui.js. |
 | [paper-ui.js](./paper-ui.js) | Paper import, preview and editing, question verification, paper management, and topic drill-downs. |
 | [paper-dashboard.js](./paper-dashboard.js) | Overview, charts, ranking, board filters, and per-panel expansion state. |
 | [paper-dashboard.css](./paper-dashboard.css) | Compact Previous Papers layout, chart styles, and responsive analysis tables. |
@@ -32,7 +33,7 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 - Track Mid-Sem and End-Sem start dates and paper dates. Each exam has its own unit scope and uses the same syllabus and completion records.
 - Import syllabuses from text-readable PDFs or pasted text. Review and edit the draft, assign unrecognised text, and merge confirmed additions while preserving existing completion and exam settings.
 - Import previous papers from PDFs, pasted text, or manual entry. Review extracted question parts, options, tasks, and marks. Confirm, correct, or remove topic matches. View, edit, reanalyse, replace, or delete papers from **Manage Question Papers**.
-- See historical coverage, question counts by unit, and three independently expandable topic tables. Search and unit filters apply to the tables. **Verify Question Matches** prioritises uncertain and unmatched questions, with optional verification of automatic links.
+- See historical coverage, question counts by unit, and three independently expandable topic tables. Search and unit filters apply to the tables. **Questions Needing Your Help** prioritises uncertain and unmatched questions, with optional verification of automatic links.
 - Download a JSON workspace backup from Settings. Restore it from the setup screen before creating a workspace. Workspace reset requires confirmation.
 
 ## LocalStorage structure
@@ -66,10 +67,19 @@ The app validates JSON before loading or restoring it and prunes references to m
 ## Known bugs and limitations
 
 - The v0.4.4 verification recorded no blocking dashboard defect. Import heuristics can still misread unfamiliar multi-column layouts, split words, missing duration columns, or wrapped instructions. Review the preview against the original. Image-only, protected, and unreadable PDFs require pasted text or manual entry.
-- Matching is heuristic and can miss synonyms or suggest imperfect links. Use aliases and **Verify Question Matches** for corrections. Fewer than three papers triggers a small-sample warning while keeping the analysis available.
+- Matching is heuristic and can miss synonyms or suggest imperfect links. Use aliases and **Questions Needing Your Help** for corrections. Fewer than three papers triggers a small-sample warning while keeping the analysis available.
 - Unit marks can overlap across units when a question has links to more than one unit. Unknown marks are excluded from totals. Each paper has its own maximum attemptable marks.
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
+
+## Stage A verification and handoff
+
+- Run `node --test` from the project root. All 33 tests passed, including the original 21. [Unit and matching tests](./tests/unit-matching.test.js) cover ambiguity, generic words, overlapping phrases, multiple links, MCQs, rejection, printed unit hints and analysis updates. The helper loads matching.js in browser script order.
+- The matcher builds a temporary index per batch or editor session. A name or alias has priority 5, a recognised concept 4 and a fragment 2. These are sorting rules. No probabilities are calculated. Shared evidence is checked against competing topics before applying rejections. One isolated fragment cannot create an automatic link.
+- The suggested unit follows the top evidence. A printed unit may break a tie or act as a fallback. No question-number mapping is implemented. The editor stages missing topics on a cloned subject and commits only additions with confirmed links after paper validation. Closing discards the draft.
+- Synthetic comparison with v0.4.4 showed that “operating cost” stopped linking to Operating System and inline MCQ options stopped linking to Binary Search and BCNF. Validation-based protocol and Dijkstra’s algorithm gained the intended links. This sample cannot establish accuracy on real papers.
+- Fresh-profile Edge checks covered the unresolved list, choosing Unit 2 for Q1, manual unit selection, all-unit search, leaving unmatched, cancelling and saving new topics, removing an automatic link, reload and backup restoration. A 375-pixel viewport check found no horizontal overflow in the review dialog. Tab moved from the unit selector to the search button. Full device and accessibility audits remain outstanding.
+- No genuine DBMS documents were provided for Stage A. Results below belong to earlier verification. Unrecognised MCQ layouts, ambiguous abbreviations and unfamiliar terminology may still require manual review. No target-hardware benchmark was performed.
 
 ## Stage 0 verification and Git handoff
 
@@ -80,7 +90,7 @@ The app validates JSON before loading or restoring it and prunes references to m
 
 ## Approved direction after review
 
-1. **A** Improve matching and unit-aware verification. Never infer a unit from a question number unless the student has confirmed the exam pattern. Preserve confirmed and rejected links.
+1. **A complete.** Matching and unit-aware verification shipped locally. Never infer a unit from a question number unless the student has confirmed the exam pattern. Preserve confirmed and rejected links.
 2. **B** Add Must-Do Questions and move practicals under Subjects without losing data. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
 3. **C** Add local, on-demand OCR and image review. Measure against authorised original photos and paper text. Evaluate memory and speed on a Ryzen 5 laptop with 8 GB RAM.
 4. **D** Support single sessions and multi-day plans based on exam dates and daily available study time. Respect each time budget.

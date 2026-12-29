@@ -12,6 +12,7 @@ const paperWarnings = document.querySelector("#paper-input-warnings");
 const paperAnalysisCache = new Map();
 let paperDrafts = [];
 let paperEditorSubject = null;
+let paperEditorIndex = [];
 let paperEditorExam = "";
 let paperFileRun = 0;
 let replacementPaper = null;
@@ -196,7 +197,7 @@ function verificationDetails(stats, openSections) {
     .sort((a, b) => Number(a.status === "unmatched") - Number(b.status === "unmatched"));
   const optional = stats.review.filter(({ question }) => question.autoTopicIds?.length);
   const body = element("div");
-  body.append(element("p", "Review uncertain question-to-topic matches to improve the accuracy of your analysis.", "paper-section-description"));
+  body.append(element("p", "Choose a topic for each question, or leave it unmatched.", "paper-section-description"));
   const summaryCounts = element("p", matchCountLabel(stats.matchCounts), "paper-verification-counts");
   body.append(summaryCounts);
   if (needsReview.length) body.append(questionVerificationList(needsReview, false));
@@ -207,7 +208,7 @@ function verificationDetails(stats, openSections) {
   }
   const suggestions = provisionalPaperDetails(stats);
   if (suggestions) body.append(keepPaperSection(suggestions, "candidate-totals", openSections));
-  const verification = keepPaperSection(makePaperDetails("Verify Question Matches", body), "verification", openSections);
+  const verification = keepPaperSection(makePaperDetails("Questions Needing Your Help", body), "verification", openSections);
   const heading = verification.querySelector("summary");
   heading.id = "verify-questions-summary";
   if (needsReview.length) heading.append(element("span", `${needsReview.length} to review`, "paper-attention"));
@@ -337,7 +338,9 @@ function newPaperDraft(name, raw, layout) {
 function openPaperEditor(paper, questionId, replacing = false, returnKey = null) {
   paperFileRun += 1;
   const subjectId = paper ? paper.subjectId : paperSubject.value;
-  paperEditorSubject = workspace.subjects.find((subject) => subject.id === subjectId);
+  // Stage new topics alongside question edits until Save.
+  paperEditorSubject = structuredClone(workspace.subjects.find((subject) => subject.id === subjectId));
+  paperEditorIndex = paperTopicIndex(paperEditorSubject);
   paperEditorExam = paper ? paper.examKey : paperExam.value;
   replacementPaper = replacing ? paper : null;
   paperEditorFocus = { key: returnKey, fallback: questionId ? "verify-questions-summary" : paper ? "manage-papers-summary" : "add-paper" };
@@ -356,16 +359,29 @@ function openPaperEditor(paper, questionId, replacing = false, returnKey = null)
     ? "The existing paper and its links stay saved until you confirm the reviewed replacement."
     : `${paperEditorSubject.name} · ${examLabel(paperEditorExam)}`;
   showPaperError("");
-  renderPaperDrafts();
-  paperEditor.showModal();
   if (questionId) {
-    const details = document.getElementById(`paper-question-${questionId}`);
-    const group = details.closest(".paper-question-group");
-    if (group) group.open = true;
-    details.open = true;
-    details.querySelector(".question-matches").open = true;
-    details.querySelector("summary").focus();
+    paperDrafts[0].matchOnly = true;
+    const question = paperDrafts[0].record.questions.find(item => item.id === questionId);
+    document.querySelector("#paper-editor-title").textContent = "Review match";
+    document.querySelector("#paper-draft-controls").hidden = true;
+    paperSaveButton.hidden = false;
+    paperSaveButton.disabled = false;
+    const card = element("section", "", "surface paper-draft");
+    const choices = element("div");
+    card.append(element("h3", paper.year + " · " + questionLabel(question)), element("p", question.text));
+    for (const line of [...(question.tasks || []), ...(question.options || [])]) card.append(element("p", line));
+    const update = () => {
+      paperSaveButton.textContent = question.topicIds.length || question.autoTopicIds?.length ? "Save match" : "Leave unmatched";
+    };
+    update();
+    renderQuestionOptions(choices, question, update);
+    card.append(choices);
+    paperDraftList.replaceChildren(card);
+  } else {
+    renderPaperDrafts();
   }
+  paperEditor.showModal();
+  if (questionId) paperDraftList.querySelector("select").focus();
 }
 
 function paperTextField(label, key, object) {
@@ -377,41 +393,117 @@ function paperTextField(label, key, object) {
 }
 
 function renderQuestionOptions(container, question, updateSummary) {
-  const match = paperMatchState(question, paperEditorSubject);
-  const evidence = new Map(match.suggestions.map(({ topic, terms }) => [topic.id, terms.join(", ")]));
-  const entries = paperTopicEntries(paperEditorSubject);
-  const suggestedNames = match.uncertain.length
-    ? match.uncertain.map(({ topic, terms }) => `${topic.name} (${terms.join(", ")})`).join("; ")
-    : "None. You can still select a topic manually.";
-  container.replaceChildren(element("p", `Uncertain suggestions (not counted): ${suggestedNames}`, "field-hint"));
-  if (!entries.length) return;
-  const group = element("fieldset");
-  group.append(element("legend", "Topic links"));
-  const redraw = () => { renderQuestionOptions(container, question, updateSummary); updateSummary(); updateDraftCounts(); };
-  for (const { topic, unit } of entries) {
-    const id = topic.id;
-    const manual = question.topicIds.includes(id);
-    const automatic = question.autoTopicIds?.includes(id);
-    const rejected = question.rejectedTopicIds?.includes(id);
-    const status = manual ? " · Manually confirmed" : automatic ? " · Automatically matched" : rejected ? " · Removed" : "";
-    const label = `${topic.name} · ${unit.name}${status}`;
-    const field = checkboxField("topic", label, manual || !!automatic, id);
-    const row = element("div", "", "paper-match-option");
-    field.querySelector("input").addEventListener("change", (event) => {
-      setPaperTopic(question, id, event.target.checked);
-      redraw();
-      container.querySelector(`input[value="${CSS.escape(id)}"]`)?.focus();
-    });
-    row.append(field);
-    if (evidence.has(id)) row.append(element("p", `Evidence: ${evidence.get(id)}`, "field-hint"));
-    if (automatic) row.append(action(`Confirm ${topic.name}`, () => {
-      setPaperTopic(question, id, true);
-      redraw();
-      container.querySelector(`input[value="${CSS.escape(id)}"]`)?.focus();
-    }, "link-button"));
-    group.append(row);
+  const subject = paperEditorSubject;
+  const match = paperMatchState(question, subject, paperEditorIndex);
+  const likely = suggestedPaperUnit(question, subject, match.suggestions);
+  const entries = paperTopicEntries(subject);
+  const linked = id => question.topicIds.includes(id) || question.autoTopicIds?.includes(id);
+  const firstLink = entries.find(entry => linked(entry.topic.id));
+  const unit = element("select");
+  unit.add(new Option("Choose a unit", ""));
+  for (const item of subject.units) unit.add(new Option(item.name, item.id));
+  unit.value = firstLink?.unit.id || likely?.id || "";
+  const search = element("input");
+  search.type = "search";
+  search.placeholder = "Topic or alias";
+  const searchField = labelledImportField("Search all units", search);
+  searchField.hidden = true;
+  const toggle = action("Search all units", () => {
+    searchField.hidden = !searchField.hidden;
+    toggle.textContent = searchField.hidden ? "Search all units" : "Back to unit";
+    unit.disabled = !searchField.hidden;
+    showTopics();
+    (searchField.hidden ? unit : search).focus();
+  }, "link-button");
+  const controls = element("div", "", "match-controls");
+  controls.append(labelledImportField("Unit", unit), toggle);
+  const selected = element("p", "", "field-hint");
+  selected.setAttribute("role", "status");
+  const list = element("div", "", "match-list");
+  const add = element("details", "", "match-add");
+  add.append(element("summary", "Add a missing topic"));
+  const name = element("input");
+  name.type = "text";
+  const error = element("p", "", "form-error");
+  error.setAttribute("role", "alert");
+  add.append(labelledImportField("New topic in this unit", name),
+    element("p", "Keep it selected and save to add it to your syllabus.", "field-hint"),
+    action("Add and select", () => {
+      const target = subject.units.find(item => item.id === unit.value);
+      const key = normalizePaperText(name.value);
+      if (!key) {
+        error.textContent = "Enter a topic name.";
+        return;
+      }
+      if (target.topics.some(topic => normalizePaperText(topic.name) === key)) {
+        error.textContent = "This topic already exists in this unit.";
+        return;
+      }
+      const topic = makeTopic(name.value.trim());
+      target.topics.push(topic);
+      paperEditorIndex = paperTopicIndex(subject);
+      entries.push({ topic, unit: target });
+      name.value = "";
+      error.textContent = "";
+      add.open = false;
+      choose(topic.id, true);
+    }), error);
+
+  function choose(id, checked) {
+    setPaperTopic(question, id, checked);
+    updateSummary();
+    showTopics();
+    list.querySelector(`input[value="${CSS.escape(id)}"]`)?.focus();
   }
-  container.append(group);
+
+  function showTopics() {
+    const searching = !searchField.hidden;
+    const query = searching ? normalizePaperText(search.value) : "";
+    add.hidden = searching || !unit.value;
+    const names = entries.filter(({ topic }) => linked(topic.id)).map(({ topic }) => topic.name);
+    selected.textContent = names.length ? "Linked topics: " + names.join(", ") : "No topic selected.";
+    list.replaceChildren();
+    const suggestions = match.suggestions;
+    const order = new Map(suggestions.map((item, index) => [item.topic.id, index]));
+    const rank = id => linked(id) ? -1 : order.get(id) ?? Infinity;
+    const visible = entries.filter(({ topic, unit: owner }) => {
+      if (searching) return [topic.name, ...(topic.aliases || [])].some(term => normalizePaperText(term).includes(query));
+      if (unit.value) return owner.id === unit.value;
+      return order.has(topic.id) || linked(topic.id);
+    }).sort((a, b) => rank(a.topic.id) - rank(b.topic.id));
+    if (!visible.length) {
+      const message = searching ? "No topics found." : unit.value ? "This unit has no topics yet." :
+        subject.units.length ? "Choose a unit or search for a topic." : "Add a unit in Subjects to start linking topics.";
+      list.append(element("p", message, "field-hint"));
+    }
+    for (const { topic, unit: owner } of visible) {
+      const id = topic.id;
+      const automatic = question.autoTopicIds?.includes(id);
+      const removed = question.rejectedTopicIds?.includes(id);
+      const status = automatic ? " · Automatic" : removed ? " · Removed" : linked(id) ? " · Confirmed" : "";
+      const label = topic.name + (searching || !unit.value ? " · " + owner.name : "") + status;
+      const field = checkboxField("topic", label, !!linked(id), id);
+      field.querySelector("input").addEventListener("change", event => choose(id, event.target.checked));
+      const row = element("div", "", "paper-match-option");
+      row.append(field);
+      const suggestion = suggestions[order.get(id)];
+      if (suggestion && !removed) row.append(element("p", "Matched words: " + suggestion.terms[0], "field-hint"));
+      if (automatic) row.append(action(`Confirm ${topic.name}`, () => choose(id, true), "link-button"));
+      list.append(row);
+    }
+  }
+
+  unit.addEventListener("change", () => {
+    add.open = false;
+    name.value = "";
+    error.textContent = "";
+    showTopics();
+  });
+  search.addEventListener("input", showTopics);
+  container.replaceChildren();
+  if (likely) container.append(element("p", "Suggested unit: " + likely.name, "field-hint"));
+  container.append(controls, searchField, selected, list, add);
+  showTopics();
 }
 
 function setPaperTopic(question, id, confirmed) {
@@ -427,7 +519,7 @@ function renderPaperQuestion(draft, question) {
   details.id = `paper-question-${question.id}`;
   const summary = element("summary");
   const updateSummary = () => {
-    const { status } = paperMatchState(question, paperEditorSubject);
+    const { status } = paperMatchState(question, paperEditorSubject, paperEditorIndex);
     const label = status === "manual" ? "Manually confirmed" : status === "automatic" ? "Automatically matched" :
       status === "uncertain" ? "Needs review" : "Unmatched";
     summary.textContent = `${questionLabel(question)} · ${label}${question.text ? ` · ${question.text.slice(0, 70)}` : ""}`;
@@ -463,15 +555,17 @@ function renderPaperQuestion(draft, question) {
   const matchBody = element("div");
   matching.append(element("summary", "Review topic matches"), matchBody);
   const refreshMatches = () => {
-    if (matching.open) renderQuestionOptions(matchBody, question, updateSummary);
+    if (matching.open) renderQuestionOptions(matchBody, question, () => { updateSummary(); updateDraftCounts(); });
     updateSummary();
     updateDraftCounts();
   };
   matching.addEventListener("toggle", refreshMatches);
   const refreshDraft = () => {
-    if (draft.autoAnalyse) reanalysePaper({ questions: [question] }, paperEditorSubject);
+    reanalysePaper({ questions: [question] }, paperEditorSubject, paperEditorIndex);
     refreshMatches();
   };
+  kind.addEventListener("change", refreshDraft);
+  fields.querySelector('[name="sourceUnit"]').addEventListener("change", refreshMatches);
   text.addEventListener("change", refreshDraft);
   body.append(fields, labelledImportField("Question text", text));
   for (const [key, label] of [["options", "MCQ options (one per line)"], ["tasks", "Internal tasks (one per line)"]]) {
@@ -553,7 +647,7 @@ function updateDraftCounts() {
   const questions = paperDrafts.flatMap((draft) => draft.record.questions);
   const counts = { manual: 0, automatic: 0, uncertain: 0, unmatched: 0 };
   for (const question of questions) {
-    counts[paperMatchState(question, paperEditorSubject).status] += 1;
+    counts[paperMatchState(question, paperEditorSubject, paperEditorIndex).status] += 1;
   }
   document.querySelector("#paper-match-count").textContent = matchCountLabel(counts);
   document.querySelector("#paper-confirm-clear").disabled = !questions.some((question) => question.autoTopicIds?.length);
@@ -563,7 +657,7 @@ function renderGroupedDraft(draft, card, open, openGroups) {
   const grouped = new Map();
   const filter = document.querySelector("#paper-match-filter").value;
   for (const question of draft.record.questions) {
-    const match = paperMatchState(question, paperEditorSubject);
+    const match = paperMatchState(question, paperEditorSubject, paperEditorIndex);
     if (filter !== "all" && filter !== match.state) continue;
     const key = question.number || "";
     if (!grouped.has(key)) grouped.set(key, []);
@@ -705,7 +799,7 @@ function savePaperDrafts() {
     showPaperError("Known marks must be non-negative, or blank if not stated.");
     return;
   }
-  const records = paperDrafts.map(({ record }) => ({
+  const records = paperDrafts.map(({ record, matchOnly }) => matchOnly ? record : ({
     ...record, year: record.year.trim(), academicSession: record.academicSession.trim(),
     questions: record.questions.map((question) => ({
       ...question, text: question.text.trim(), number: question.number.trim(), subpart: question.subpart.trim(),
@@ -738,7 +832,22 @@ function savePaperDrafts() {
     if (!sameSitting && identical.length && !window.confirm("A different exam sitting has identical question text. Save this as a separate paper?")) return;
     next.push(record);
   }
-  workspace.papers = next;
+  // Only commit new topics that still have a confirmed link in a saved draft.
+  const confirmed = new Set(records.flatMap(record => record.questions.flatMap(q => q.topicIds)));
+  const subject = workspace.subjects.find(item => item.id === paperEditorSubject.id);
+  for (const target of subject.units) {
+    const staged = paperEditorSubject.units.find(item => item.id === target.id);
+    const existing = new Set(target.topics.map(topic => topic.id));
+    for (const topic of staged.topics) {
+      if (!existing.has(topic.id) && confirmed.has(topic.id)) target.topics.push(topic);
+    }
+  }
+  // A single-question review leaves the original paper order and metadata intact.
+  if (paperDrafts[0]?.matchOnly) {
+    workspace.papers = workspace.papers.map(item => item.id === records[0].id ? records[0] : item);
+  } else {
+    workspace.papers = next;
+  }
   const returnFocus = paperEditorFocus;
   closePaperEditor();
   saveWorkspace("Papers saved. Analysis updated.");

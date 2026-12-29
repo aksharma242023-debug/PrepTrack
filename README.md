@@ -1,6 +1,6 @@
 # PrepTrack
 
-PrepTrack is a semester preparation website for university students. Version 0.4.4 refines the Analysis Board and makes question verification easier to find. PrepTrack uses HTML, CSS, and plain JavaScript with no accounts or backend. Its only application dependency is the bundled PDF.js library.
+PrepTrack is a semester preparation website for university students. Version 0.5.1 improves topic matching and helps you review one unresolved question at a time. PrepTrack uses HTML, CSS, and plain JavaScript with no accounts or backend. Its only application dependency is the bundled PDF.js library.
 
 ## Run locally
 
@@ -25,8 +25,14 @@ If you're moving from a file URL, `localhost`, or another port, use **Download w
 1. In **Previous Papers**, select a theory subject and Mid-Sem or End-Sem. Choose **Add papers** and select PDF files, paste question text, or add a paper and its questions manually.
 2. Review the detected year, session, and maximum marks. Expand a main question to inspect its parts. MCQ options and internal tasks stay in their parent records. If a boundary is wrong, place the cursor inside the question text and choose **Split at cursor**, or use **Merge with previous question**. Check fields against **Original extracted text**.
 3. Strong matches are linked automatically and labeled. Open **Review topic matches** to see supporting words, confirm individual links, remove unwanted links, or select another topic. **Confirm automatic matches** converts automatic links in the drafts to manually confirmed links.
-4. **Confirm and save papers**. Frequency, distribution, and known marks appear immediately from automatic and confirmed links. Open **Verify Question Matches** to address uncertain and unmatched questions first, or check automatic links separately. Candidate totals are available there but are not counted in the dashboard.
-5. Open **Manage Question Papers** to view, edit, reanalyse, replace, or delete a paper. **Reanalyse paper** updates automatic links without reparsing, keeping question IDs, marks, confirmed links, and rejected links. Use **Replace paper** only when question extraction is wrong.
+4. **Confirm and save papers**. Frequency, distribution, and known marks appear immediately from automatic and confirmed links. Open **Questions Needing Your Help** for uncertain or unmatched questions. **Check automatic matches** is optional and starts collapsed. Suggested totals stay separate from the dashboard.
+5. Open **Manage Question Papers** to view, edit, reanalyse, replace, or delete a paper. **Reanalyse paper** applies the new rules to existing questions without reparsing. It preserves IDs, marks, confirmed links and rejected links. Opening an older workspace leaves saved links unchanged. Use **Replace paper** only when question extraction is wrong.
+
+### Review a question
+
+Select **Review match** to see one question and its suggested unit. Matching words appear under suggested topics. Choose one or more topics, then select **Save match**. To remove a link, clear its checkbox and save. **Leave unmatched** keeps the question available for later review.
+
+Use the **Unit** selector to switch units. **Search all units** looks through topic names and aliases across the subject. To add a missing topic, choose its unit, open **Add a missing topic**, then select **Add and select**. It joins the syllabus as incomplete when you save with the new topic selected. Closing the dialog discards unsaved changes.
 
 ### Read the Analysis Board
 
@@ -35,7 +41,13 @@ If you're moving from a file URL, `localhost`, or another port, use **Download w
 - **PYQ Topics** lists observed topics and their exam years. **×N** counts linked questions and **↑N** counts distinct papers. Select a topic to see its questions. The priority table ranks by distinct papers, then linked questions, then the sum of known marks; matching scores aren't used to rank topics.
 - **Not Yet Observed** groups topics with no linked appearances by unit. These topics are not safe to skip just because they haven't appeared in the available papers. Search and unit filters narrow the three tables without changing the overview or charts. Use **Clear filters** to restore the full tables. Each table starts with up to six topics and can expand independently.
 
-For matching, PrepTrack normalises text and common plurals, compares whole words and phrases, and checks aliases, initials, grouped topic names, and distinctive words close together. A small built-in list recognises examples such as Hadoop/Spark and BCNF. Generic words such as SQL and database are insufficient on their own. Multiple topics can link when they have independent evidence; competing or weak matches remain uncertain. Matching uses question stems and internal long-answer tasks, not MCQ options. Aliases do not change completion or confirmed links.
+### How a match is chosen
+
+PrepTrack checks the question and its long-answer tasks against topic names, aliases and individual concepts in grouped headings. It recognises common plurals, spelling variants, capitalised initials and selected technical terms such as BCNF and Dijkstra’s algorithm. The matcher ignores recognised MCQ options. Incorrectly extracted choices can still require correction in the paper editor.
+
+An exact, specific phrase can establish a link. For example, “binary search tree” takes precedence over the shorter “binary search”. Generic words like “system”, “process” and “data” cannot establish a link alone. A fragment such as “scheduling” for “Process Scheduling” is a clue for review. Equally strong claims on the same words remain unresolved. Separate evidence can link more than one topic.
+
+The strongest suggestions guide the unit choice. A printed unit can break a tie or guide you when there are no matching words. Question numbers never determine the unit. When the evidence is tied across units without a clear hint, the dialog shows candidates and leaves the unit choice to you.
 
 Matching counts use one category per question: manually confirmed if any link was confirmed, otherwise automatically matched, otherwise uncertain or unmatched. A question can still have automatic links alongside confirmed ones or have other suggestions. Combined frequency counts each paper only once even if both link types are present.
 
@@ -87,12 +99,13 @@ The workspace is stored only in that browser profile and at that site address (o
 | [syllabus.js](./syllabus.js) | Detects subject and unit headings and merges reviewed drafts without replacing existing records. |
 | [pdf-layout.js](./pdf-layout.js) | Reconstructs text rows from PDF coordinates and recognises syllabus tables. |
 | [import.js](./import.js) | Loads PDF.js, extracts page text, and runs the editable import preview. |
-| [papers.js](./papers.js) | Parses question text, suggests topic matches, and calculates previous-paper statistics. |
+| [papers.js](./papers.js) | Parses question text, validates paper records and calculates previous-paper statistics. |
+| [matching.js](./matching.js) | Checks topic evidence, resolves competing matches and suggests units for review. |
 | [paper-ui.js](./paper-ui.js) | Builds the previous-paper editor, review queue, analyses, and question drill-downs. |
 | [paper-dashboard.js](./paper-dashboard.js) | Turns existing analysis results into the overview, charts, and searchable topic tables. |
 | [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
-Version 0.4.4 does not include OCR, smart study planning, or AI integration.
+Version 0.5.1 does not include OCR, smart study planning, or AI integration.
 
 ## Run regression tests
 

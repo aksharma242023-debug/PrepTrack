@@ -647,6 +647,39 @@ input[type="checkbox"] {
   margin-block: var(--space-3);
 }
 
+.match-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.match-controls .field {
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.match-list {
+  max-height: 16rem;
+  overflow-y: auto;
+  margin-block: var(--space-2);
+}
+
+.paper-match-option {
+  padding: 0 var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.paper-match-option .choice {
+  min-height: 2.25rem;
+}
+
+.match-add summary {
+  cursor: pointer;
+  color: var(--green);
+}
+
 .paper-draft > .form-grid, .paper-draft > .row-actions,
 .paper-question-fields > * + * {
   margin-top: var(--space-2);

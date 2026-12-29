@@ -17,122 +17,6 @@ function paperTopicEntries(subject) {
   return subject.units.flatMap((unit) => unit.topics.map((topic) => ({ topic, unit })));
 }
 
-const matchingStopWords = new Set("about after and are both can candidate compare command concept core data database dbms define describe discuss effect each explain find for foreign from have how into introduction its key level main management method more name one operation primary process query relation relational role secondary show some sql super system table technique technology that the their them they this through transaction two type use using used view what when where which who why will with work write".split(" "));
-const specificPhrases = new Set(["primary key", "candidate key", "foreign key", "super key", "composite key"]);
-const topicConcepts = [
-  { topics: ["big data", "hadoop", "apache spark"], terms: ["hadoop", "spark", "hdfs", "mapreduce", "yarn"] },
-  { topics: ["boyce codd normal form", "bcnf"], terms: ["bcnf", "boyce codd normal form"] },
-  { topics: ["entity relationship model", "er model"], terms: ["weak entity", "identifying relationship", "er diagram"] },
-  { topics: ["mapping constraints", "mapping cardinality"], terms: ["mapping cardinality", "many to many", "one to many", "many to one"] },
-  { topics: ["types of sql commands", "data manipulation language", "dml"], terms: ["insert update and delete", "data manipulation language"] },
-  { topics: ["testing of serializability", "serializable schedules", "serializability of schedules"], terms: ["conflict serializability", "view serializability"] },
-  { topics: ["recovery from transaction failures", "transaction recovery"], terms: ["transaction recovery", "recovery in a transaction system"] },
-  { exact: "tables", terms: ["create table"] },
-  { exact: "views", terms: ["create view", "database view"] },
-];
-
-function paperWord(word) {
-  if (word === "dependencies" || word === "dependency") return "dependency";
-  if (word === "entities" || word === "entity") return "entity";
-  if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
-  if (/(ches|shes|xes|sses|zzes)$/.test(word)) return word.slice(0, -2);
-  if (word.length > 3 && word.endsWith("s") && !/(ss|us|is|ms)$/.test(word)) return word.slice(0, -1);
-  return word;
-}
-
-function paperWords(text) {
-  return normalizePaperText(text).split(" ").filter(Boolean).map(paperWord);
-}
-
-function suggestPaperTopics(input, subject) {
-  // Match the stem and long-answer tasks. MCQ options are distractors, not evidence.
-  const text = typeof input === "string" ? input : [input.text, ...(input.tasks || [])].join(" ");
-  const words = paperWords(text);
-  const question = ` ${words.join(" ")} `;
-  const hasPhrase = (term) => {
-    const key = paperWords(term).join(" ");
-    return key && question.includes(` ${key} `);
-  };
-  const matches = [];
-  for (const { topic, unit } of paperTopicEntries(subject)) {
-    const hits = new Map();
-    const distinctive = (term) => paperWords(term).filter((word) => word.length >= 2 && !matchingStopWords.has(word));
-    function add(term, strength) {
-      const normalized = paperWords(term).join(" ");
-      const words = specificPhrases.has(normalized) ? paperWords(term) : distinctive(term);
-      if (!words.length || !hasPhrase(term)) return;
-      const key = words.join(" ");
-      if ((hits.get(key)?.score || 0) < strength) hits.set(key, { term, words, score: strength });
-    }
-    add(topic.name, 5);
-    for (const alias of topic.aliases || []) add(alias, 5);
-    const name = normalizePaperText(topic.name);
-    const initials = name.split(" ").filter((word) => !["of", "the", "and"].includes(word)).map((word) => word[0]).join("");
-    if (initials.length >= 3 && initials.length <= 7) add(initials.toUpperCase(), 4);
-    for (const concept of topicConcepts) {
-      if (concept.exact === name || concept.topics?.some((term) => ` ${name} `.includes(` ${term} `))) {
-        for (const term of concept.terms) add(term, 4);
-      }
-    }
-    const nameWords = distinctive(topic.name).filter((word) => word.length > 2);
-    const group = topic.name.split(/[(),;/]|\.(?=\s)|:\s*|\s+(?:and|&)\s+/i);
-    if (group.length > 1) {
-      for (const term of group) {
-        if (distinctive(term).some((word) => word.length > 2)) add(term.trim(), 4);
-      }
-    }
-    for (const word of new Set(nameWords)) add(word, nameWords.length === 1 ? 4 : 2);
-    const nearby = [...new Set(nameWords)].filter((word) => words.includes(word));
-    if (nearby.length >= 2 && nameWords.length <= 6 && nearby.length / new Set(nameWords).size >= 2 / 3) {
-      for (let start = 0; start < words.length; start += 1) {
-        if (!nearby.includes(words[start])) continue;
-        const overlap = nearby.filter((word) => words.slice(start, start + 10).includes(word));
-        if (overlap.length >= 2 && overlap.length / nearby.length >= 2 / 3) {
-          const key = overlap.join(" ");
-          if ((hits.get(key)?.score || 0) < 4) hits.set(key, { term: overlap.join(" + "), words: overlap, score: 4 });
-          break;
-        }
-      }
-    }
-    const evidence = [...hits.values()];
-    if (evidence.length) matches.push({
-      topic, unit, evidence, terms: evidence.map(({ term }) => term), score: Math.max(...evidence.map(({ score }) => score)),
-    });
-  }
-  return matches.sort((a, b) => b.score - a.score || a.topic.name.localeCompare(b.topic.name));
-}
-
-function autoPaperMatches(suggestions) {
-  return suggestions.filter((candidate) => candidate.evidence.some((hit) => hit.score >= 4 &&
-    !suggestions.some((other) => other !== candidate && other.evidence.some((competing) =>
-      competing.score >= hit.score && hit.words.every((word) => competing.words.includes(word))))));
-}
-
-function paperMatchState(question, subject) {
-  const manual = question.topicIds;
-  const automatic = question.autoTopicIds || [];
-  const rejected = question.rejectedTopicIds || [];
-  const candidates = suggestPaperTopics(question, subject);
-  const suggestions = candidates.filter(({ topic }) => !rejected.includes(topic.id));
-  const hasLinks = manual.length || automatic.length;
-  const uncertain = suggestions.filter(({ topic, score }) =>
-    !manual.includes(topic.id) && !automatic.includes(topic.id) && (!hasLinks || score >= 4));
-  const status = manual.length ? "manual" : automatic.length ? "automatic" : uncertain.length ? "uncertain" : "unmatched";
-  const state = manual.length || automatic.length ? "matched" : uncertain.length ? "ambiguous" : "unmatched";
-  return { state, status, suggestions, uncertain };
-}
-
-function reanalysePaper(paper, subject) {
-  for (const question of paper.questions) {
-    const rejected = new Set(question.rejectedTopicIds || []);
-    const suggestions = suggestPaperTopics(question, subject);
-    // A rejected candidate remains competing evidence; rejection is not evidence
-    // that another candidate should become automatic.
-    question.autoTopicIds = autoPaperMatches(suggestions).map(({ topic }) => topic.id)
-      .filter((id) => !question.topicIds.includes(id) && !rejected.has(id));
-  }
-}
-
 function readQuestionLine(line, parent) {
   // Only an explicit question prefix or a leading numbered/subpart label starts a row.
   const numbered = line.match(/^(?:q(?:uestion)?\.?\s*)?(\d{1,3})\s*\(([a-z]|[ivxlcdm]{2,5})\)\s*[:.)-]?\s*(.*)$/i)
@@ -245,6 +129,7 @@ function parsePaperQuestions(raw, layout) {
   const chooseSections = new Set();
   const unassigned = [];
 
+  const choiceCue = /\b(?:which of the following|which (?:one )?is (?:in)?correct|best (?:described|classified)|multiple.choice|select (?:one|the correct)|choose the correct)\b/i;
   function addCurrent() {
     if (current?.text.trim() || (current && nested.length)) {
       const rule = rules.get(current.subpart.toLowerCase());
@@ -257,10 +142,9 @@ function parsePaperQuestions(raw, layout) {
         current.bloom = bloom[1];
         current.text = current.text.replace(bloom[0], "").trim();
       }
-      const choiceCue = /\b(?:which of the following|best (?:described|classified)|multiple.choice|select (?:one|the correct)|choose the correct)\b/i.test(current.text);
       const shortChoice = current.marks !== null && current.marks <= 3 && nested.length >= 3 &&
         !/\b(?:write (?:statements|queries)|perform the following|steps to)\b/i.test(current.text);
-      current.kind = nested.length >= 2 && (choiceCue || shortChoice) ? "mcq" :
+      current.kind = nested.length >= 2 && (choiceCue.test(current.text) || shortChoice) ? "mcq" :
         structured || nested.length || (current.marks ?? 0) >= 5 ? "long" : "unknown";
       if (current.kind === "mcq") current.options = nested;
       else current.tasks = nested;
@@ -284,10 +168,10 @@ function parsePaperQuestions(raw, layout) {
   for (const [index, item] of lines.entries()) {
     const line = item.text;
     if (!line || item.header || /^(?:page\s+\d|\d+\s*\/\s*\d+$|copyright\b)/i.test(line)) continue;
-    if ((structured || hasExamHeader) && index < headerEnd && headerEnd !== lines.length) continue;
+    const unit = line.match(/^unit\s*[-:]?\s*([ivxlcdm]+|\d+)\s*[:. -]*$/i);
+    if ((structured || hasExamHeader) && index < headerEnd && headerEnd !== lines.length && !unit) continue;
     if (!current && /^(?:\d+[.)]\s*)?(?:do not write\b|students (?:must|are expected)\b|this question paper consists\b|note\s*:\s*bl\b)/i.test(line)) continue;
     const heading = line.match(/^(?:section|part)\s*[-:]?\s*([a-z]|[ivxlcdm]+|\d+)\s*(?:[:–—.-]\s*.*)?$/i);
-    const unit = line.match(/^unit\s*[-:]?\s*([ivxlcdm]+|\d+)\s*[:. -]*$/i);
     if (heading || unit) {
       addCurrent();
       parent = "";
@@ -319,7 +203,7 @@ function parsePaperQuestions(raw, layout) {
       continue;
     }
     const inner = current && letter && (!roman || item.x >= stemX + 6) &&
-      (structured || item.x >= stemX + 6 || /\b(?:which of the following|choose|options?)\b/i.test(current.text));
+      (structured || item.x >= stemX + 6 || choiceCue.test(current.text) || /\b(?:choose|options?)\b/i.test(current.text));
     if (inner) {
       nested.push(`${letter[1]}) ${readQuestionDetails(current, letter[2])}`);
       continue;
@@ -441,11 +325,12 @@ function analyzePapers(papers, subject, examKey) {
 
   let questionCount = 0;
   const review = [];
+  const index = selected.length ? paperTopicIndex(subject) : [];
   for (const paper of selected) {
     for (const question of paper.questions) {
       questionCount += 1;
       const entry = { paper, question };
-      const match = paperMatchState(question, subject);
+      const match = paperMatchState(question, subject, index);
       matchCounts[match.status] += 1;
       if (match.status !== "manual" || question.autoTopicIds?.length) review.push({ ...entry, status: match.status });
       countPaperLinks(linked, [...question.topicIds, ...(question.autoTopicIds || [])], entry);
