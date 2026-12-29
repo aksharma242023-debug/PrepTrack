@@ -1,6 +1,6 @@
 # PrepTrack
 
-PrepTrack is a semester preparation website for university students. Version 0.5.4.1 builds personal learning roadmaps from your syllabus and previous papers. PrepTrack uses HTML, CSS and plain JavaScript with no accounts or backend. PDF.js and Tesseract.js run locally.
+PrepTrack is a semester preparation website for university students. Version 0.5.5 builds personal learning roadmaps from your syllabus and previous papers. PrepTrack uses HTML, CSS and plain JavaScript with no accounts or backend. PDF.js and Tesseract.js run locally.
 
 ## Run locally
 
@@ -19,6 +19,12 @@ If you're moving from a file URL, `localhost`, or another port, use **Download w
 - **Mid-Sem and End-Sem:** Expand a subject to set its paper date or select included units. Default scope is the first three units for Mid-Sem and the first five for End-Sem. Changing an exam's date or scope doesn't modify your syllabus. A topic completed in one panel is complete anywhere that topic appears.
 - **Dashboard:** See overall exam countdowns and a single date-ordered list of upcoming exam starts and papers, including dates that are today. The exam panels also show each paper's countdown, including unannounced and passed dates.
 - **Settings:** Edit academic details and overall start dates. **Reset workspace** asks for confirmation before deleting all PrepTrack data stored for this workspace in the current browser context.
+
+## Exam times and printable preparation
+
+Set optional local start times in Settings or next to each subject's paper date. The subject time takes precedence. With a time set, the planner limits cumulative remaining work on the exam day to the full minutes before the paper. Future days use midnight as the earliest possible start. Choose a realistic daily budget yourself. Paper changes, preparation updates and exam edits refresh the roadmap. Reopening the dashboard or planner also checks for expired time.
+
+Use **Print questions** after filtering Must-Do or **Print roadmap** above your sessions. Select individual questions or sessions and continue to the browser's printer or Save as PDF. Personal notes and outlines are opt-in. Only scheduled work appears on the roadmap.
 
 ## Smart Study Mode
 
@@ -44,11 +50,14 @@ The planner uses existing automatic and confirmed question links. Review incorre
 
 ### Follow your roadmap
 
-1. Follow **First**, **Next** and the numbered steps. Each explains the reason, time and source. Open the exact topic or Must-Do Question for details. Tick a learning step to complete that one syllabus topic.
-2. Practise the linked question. Tick it when prepared to update the existing Must-Do group. Syllabus completion stays separate. Changing topic completion or question status in its original view also refreshes the roadmap.
-3. Mark a weak question **Needs Revision** in Must-Do Questions to revisit it. A previous session still counts against that day's budget. For a fresh recall session choose **Quick Revision** and **Start new plan**.
+Each day opens into numbered sessions. The title, subject, unit, objective, total minutes and completed task count are visible before you expand a session. Session boundaries follow your scheduled order. An uninterrupted DBMS sequence might start with **Foundation · Functional Dependencies through Normal Forms**, then **Learn → Practise · BCNF**. Quick Revision can open directly with recall when the concepts are complete.
 
-The scheduler selects whole tasks that fit. It cannot skip a required step simply because a later question is shorter. A blocked task lists what to complete first. Adjusted work that cannot fit remains under **Unscheduled**. Time can remain unused. Estimates start at 5 minutes for MCQs, 25 for written questions worth at least 8 marks and 15 for other tasks. Study depth and one-session mode scale estimates. Personal Must-Do estimates take precedence. Historical appearances help select practice material and cannot predict the exam.
+1. Expand a session to see individual tasks, reasons, estimates and adjustments. Tick a learning step to complete only that syllabus topic. A completed intermediate topic still passes along any earlier unfinished prerequisites.
+2. Open **Related Must-Do Questions** for other linked practice. **In roadmap** means the question has its own scheduled time. **Extra practice** opens the original bank record without adding minutes to your plan. A question already in this session has its own direct link.
+3. Practise the linked question. Tick it when prepared to update the existing Must-Do group. Syllabus completion stays separate. Changing topic completion or question status in its original view also refreshes the roadmap.
+4. Mark a weak question **Needs Revision** in Must-Do Questions to revisit it. A previous session still counts against that day's budget. For a fresh recall session choose **Quick Revision** and **Start new plan**.
+
+The scheduler selects whole tasks that fit. It cannot skip a required step simply because a later question is shorter. A blocked task lists what to complete first. The planner shows only scheduled sessions. Work that does not fit stays available for future planning. Setting aside a prerequisite also sets aside unfinished dependent steps until rescheduling. If you have a roadmap generated before this fix, use **Recalculate remaining plan** to refresh its order. Time can remain unused. Estimates start at 5 minutes for MCQs, 25 for written questions worth at least 8 marks and 15 for other tasks. Study depth and one-session mode scale estimates. Personal Must-Do estimates take precedence. Historical appearances help select practice material and cannot predict the exam.
 
 Use **Adjust** to change minutes, dates or order, set a task aside or remove it. Prerequisites and deadlines take precedence over preferred positions. Removing a prerequisite can block its dependants. Restore it with a new plan or complete the concept in the syllabus. **Reschedule unfinished** starts from today using current dates. **Recalculate remaining plan** applies changed settings. Use it after paper or scope changes and to upgrade a saved v0.5.4 checklist. **Start new plan** replaces unfinished work after confirmation and keeps completed history. Backups contain one active roadmap and saved preferences.
 
@@ -187,6 +196,7 @@ The workspace is stored only in that browser profile and at that site address (o
 | [image-import.js](./image-import.js) | Shares page review, retry and cancellation between the two importers. |
 | [import.js](./import.js) | Loads PDF.js, extracts page text, and runs the editable import preview. |
 | [papers.js](./papers.js) | Parses question text, validates paper records and calculates previous-paper statistics. |
+| [study-sessions.js](./study-sessions.js) | Groups scheduled steps, links practice, counts progress and summarizes unscheduled work. |
 | [roadmap.js](./roadmap.js) | Resolves deadlines, checks prerequisite links, orders learning goals and explains recommendations. |
 | [planner.js](./planner.js) | Builds and validates plans, calculates priorities and applies edits. |
 | [planner-ui.js](./planner-ui.js) | Connects settings, checklists and the dashboard using [planner.css](./planner.css). |

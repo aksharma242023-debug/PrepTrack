@@ -110,6 +110,35 @@
   min-height: 2rem;
 }
 
-.study-task:first-of-type:not(.study-completed) {
-  border-top: 2px solid var(--green);
+.study-session {
+  border-top: 1px solid var(--border);
+  padding-block: .35rem;
+}
+
+.study-session > summary > span {
+  display: block;
+  margin-left: 1.1rem;
+}
+
+.study-session .field-hint {
+  font-weight: 400;
+}
+
+.study-session[open] > summary {
+  background: var(--green-soft);
+  border-radius: var(--radius);
+  padding-inline: .5rem;
+}
+
+.study-practice {
+  margin-top: .5rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--border);
+}
+
+.study-practice .link-button {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
 }

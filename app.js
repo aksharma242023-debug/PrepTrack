@@ -49,8 +49,9 @@ function persistWorkspace(message) {
   return message;
 }
 
-function saveWorkspace(message, focusId, announce = true) {
+function saveWorkspace(message, focusId, announce = true, replan = true) {
   prunePaperLinks(workspace);
+  if (replan) refreshRoadmap(workspace.studyPlan);
   message = persistWorkspace(message);
   renderWorkspace();
   appStatus.textContent = announce ? message : "";
@@ -81,6 +82,10 @@ function showView(moveFocus = false) {
     else link.removeAttribute("aria-current");
   }
 
+  if (["study", "dashboard"].includes(active.id) && studyClockExpired(workspace, workspace.studyPlan)) {
+    refreshRoadmap(workspace.studyPlan);
+    persistWorkspace("");
+  }
   if (active.id === "study") renderStudy();
   if (active.id === "dashboard") renderToday();
   if (active.id === "must-do") renderBank();
@@ -112,11 +117,11 @@ function progressBlock(units, label, shortLabel = label) {
   return block;
 }
 
-function fillTime(time, date) {
+function fillTime(time, date, start) {
   time.hidden = date === null;
   if (date !== null) {
     time.dateTime = date;
-    time.textContent = dateFormat.format(new Date(date));
+    time.textContent = dateFormat.format(new Date(date)) + (start ? " · " + start : "");
   }
 }
 
@@ -124,7 +129,7 @@ function renderExamStats(container, exam, progress) {
   const stats = template("exam-stats-template");
   const date = workspace.exams[exam.key].startDate;
   stats.querySelector(".countdown-label").textContent = getCountdown(date);
-  fillTime(stats.querySelector("time"), date);
+  fillTime(stats.querySelector("time"), date, workspace.exams[exam.key].startTime);
   stats.querySelector(".exam-date").hidden = date === null;
   fillProgress(stats, progress, `${exam.name} theory syllabus progress`);
   container.replaceChildren(stats);
@@ -151,7 +156,7 @@ function renderUpcoming() {
   for (const entry of entries) {
     const row = element("li", "", "subject-row");
     const time = element("time", "", "unit-count");
-    fillTime(time, entry.date);
+    fillTime(time, entry.date, entry.time);
     row.append(element("strong", entry.name), time);
     list.append(row);
   }
@@ -187,7 +192,6 @@ function renderTopic(topic, subject, unit, context) {
   checkbox.addEventListener("change", () => {
     // The editor and both exam panels use the same topic object.
     topic.complete = checkbox.checked;
-    refreshRoadmap(workspace.studyPlan, subject.id);
     saveWorkspace(topic.complete ? "Topic marked complete." : "Topic marked pending.", checkbox.id);
   });
 
@@ -283,7 +287,7 @@ function renderSubject(subject, exam, openSubjects, openUnits) {
     const dateLabel = element("p", `Paper: ${getCountdown(settings.paperDate)}`, "paper-date");
     if (settings.paperDate !== null) {
       const time = element("time");
-      fillTime(time, settings.paperDate);
+      fillTime(time, settings.paperDate, settings.startTime);
       dateLabel.append(" · ", time);
     }
     content.append(dateLabel, element("p", `${scope} · ${units.length} included`, "field-hint"));
@@ -399,6 +403,7 @@ setupForm.addEventListener("submit", (event) => {
   }
   if (saved.unreadable && !window.confirm("Replace the unreadable saved workspace with this new workspace?")) return;
   workspace = makeWorkspace(details.student, details.examDates, subjects);
+  for (const { key } of exams) workspace.exams[key].startTime = details.times[key];
   saveWorkspace("Workspace created.");
   setupForm.reset();
   clearSetupImport();
@@ -410,7 +415,7 @@ settingsForm.addEventListener("submit", (event) => {
   const details = readAcademicForm(settingsForm);
   if (!details) return;
   workspace.student = details.student;
-  for (const { key } of exams) workspace.exams[key].startDate = details.examDates[key];
+  for (const { key } of exams) Object.assign(workspace.exams[key], { startDate: details.examDates[key], startTime: details.times[key] });
   document.querySelector("#settings-status").textContent =
     saveWorkspace(demoMode ? "Demo settings updated." : "Settings updated.");
   settingsForm.querySelector("button").focus();
@@ -463,7 +468,7 @@ workspaceFile.addEventListener("change", async () => {
   backup.subjects.forEach(pruneExamScopes);
   prunePaperLinks(backup);
   workspace = backup;
-  saveWorkspace("Workspace backup restored.");
+  saveWorkspace("Workspace backup restored.", null, true, false);
   setupForm.reset();
   clearSetupImport();
   goToView("dashboard");

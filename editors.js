@@ -32,7 +32,7 @@ function readAcademicForm(form) {
     showFormError(form, "Enter valid examination dates or leave them blank.");
     return null;
   }
-  return { student, examDates };
+  return { student, examDates, times: { midSem: fields.get("midSemTime") || null, endSem: fields.get("endSemTime") || null } };
 }
 
 function fillAcademicForm(form, data) {
@@ -40,6 +40,7 @@ function fillAcademicForm(form, data) {
   form.elements.programme.value = data.student.programme;
   form.elements.semester.value = data.student.semester;
   form.elements.academicSession.value = data.student.academicSession;
+  for (const { key } of exams) form.elements[key + "Time"].value = data.exams[key].startTime || "";
   form.elements.midSemStart.value = data.exams.midSem.startDate || "";
   form.elements.endSemStart.value = data.exams.endSem.startDate || "";
 }
@@ -268,12 +269,14 @@ function editExamSubject(subject, exam) {
 
   openEditor(`${exam.name} · ${subject.name}`, [
     inputField("Paper date (optional)", "date", settings.paperDate || "", "date"),
+    inputField("Paper start time (optional)", "time", settings.startTime || "", "time"),
     useDefault,
     scope,
   ], (fields) => {
     const date = fields.get("date") || null;
     if (!isValidDate(date)) return "Enter a valid paper date or leave it blank.";
     settings.paperDate = date;
+    settings.startTime = fields.get("time") || null;
     settings.includedUnitIds = fields.has("useDefault") ? null : fields.getAll("units");
     return { message: "Paper date and scope updated.", focusId: `${exam.id}-subject-${subject.id}` };
   });

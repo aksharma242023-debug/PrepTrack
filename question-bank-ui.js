@@ -46,6 +46,9 @@ function renderBank(reset = false) {
   }
   const { groups } = bank;
   const visible = groups.filter(group => bankMatches(group, filters));
+  const print = document.getElementById("print-bank");
+  print.hidden = !visible.length;
+  print.onclick = () => printQuestions(subject, bankExam.value, visible, bankMode.value);
   const totals = preparationTotals(groups);
   const summary = document.querySelector("#bank-summary");
   summary.hidden = bankToggle.hidden = bankFilters.hidden = !groups.length;
@@ -107,6 +110,7 @@ function renderPreparationArchive() {
 
 // Updating preparation never changes syllabus completion or paper links.
 function refreshBank(message, focusId) {
+  refreshRoadmap(workspace.studyPlan, bankSubject.value, bankExam.value);
   appStatus.textContent = persistWorkspace(message);
   renderBank();
   (document.getElementById(focusId) || document.querySelector("#bank-count")).focus({ preventScroll: true });
@@ -130,7 +134,6 @@ function bankRow(group, groups, section) {
     const expanded = details.open;
     record.status = value;
     storePreparation(workspace, record);
-    refreshRoadmap(workspace.studyPlan, bankSubject.value, bankExam.value);
     refreshBank("Preparation updated.", focus);
     const updated = document.getElementById(focus);
     if (expanded && updated) updated.closest("article").querySelector("details").open = true;
@@ -177,6 +180,7 @@ function fillBankDetails(details, group, groups, key) {
       if (!input.validity.valid) return;
       record[name] = name === "minutes" ? (input.value ? Number(input.value) : null) : input.value;
       storePreparation(workspace, record);
+      if (name === "minutes") refreshRoadmap(workspace.studyPlan, bankSubject.value, bankExam.value);
       persistWorkspace("");
       // The same group may appear under several units.
       for (const mirror of bankResults.querySelectorAll("[data-prep-field]")) {

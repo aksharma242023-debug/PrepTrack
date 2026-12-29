@@ -35,8 +35,8 @@ function studyCheck(container, text, checked) {
 function prerequisiteEditor(container, units, saved) {
   const topics = units.flatMap(u => u.topics);
   const names = new Map(topics.map(t => [t.id, t.name]));
-  const edges = (saved || []).filter(e => names.has(e.before) && names.has(e.after));
-  if (topics.length < 2) return () => edges;
+  const edges = [...(saved || [])];
+  if (topics.length < 2 && !edges.length) return () => edges;
   const panel = element("details");
   panel.append(element("summary", "Learning order"),
     element("p", "Optional suggestions use topic names only. Check each link against your course before adding it.", "field-hint"));
@@ -55,7 +55,7 @@ function prerequisiteEditor(container, units, saved) {
     return select;
   }
   const first = picker("Learn first"), next = picker("Then learn");
-  next.selectedIndex = 1;
+  if (topics.length > 1) next.selectedIndex = 1;
   function add(edge) {
     if (exists(edge)) return;
     if (!validStudyEdges([...edges, edge])) {
@@ -71,14 +71,16 @@ function prerequisiteEditor(container, units, saved) {
     list.replaceChildren();
     for (const e of [...edges, ...suggestedSteps(topics).filter(e => !exists(e))]) {
       const row = element("div", "", "row-actions");
-      row.append(element("span", names.get(e.before) + " → " + names.get(e.after)),
+      row.append(element("span", (names.get(e.before) || "Outside scope") + " → " + (names.get(e.after) || "Outside scope")),
         exists(e) ? action("Remove link", () => { edges.splice(edges.indexOf(e), 1); render(); }, "link-button") :
           action("Add suggestion", () => add(e), "link-button"));
       list.append(row);
     }
   }
   render();
-  panel.append(list, grid, action("Add prerequisite", () => add({ before: first.value, after: next.value })), message);
+  panel.append(list);
+  if (topics.length > 1) panel.append(grid, action("Add prerequisite", () => add({ before: first.value, after: next.value })));
+  panel.append(message);
   container.append(panel);
   return () => edges;
 }
@@ -231,8 +233,15 @@ function configureStudy(plan) {
 }
 
 function saveStudy(message) {
-  saveWorkspace(message);
+  const expanded = new Set(Array.from(document.querySelectorAll(".study-session[open] .study-task"),
+    row => row.dataset.task));
+  saveWorkspace(message, null, true, false);
   renderStudy();
+  for (const row of document.querySelectorAll(".study-session .study-task")) {
+    if (!expanded.has(row.dataset.task)) continue;
+    row.closest(".study-session").open = true;
+    row.closest(".study-card").open = true;
+  }
 }
 
 function openStudySource(source, settings) {
@@ -265,18 +274,15 @@ function refreshRoadmap(plan, subjectId, examKey) {
   workspace.studyPlan = makeStudyPlan(workspace, plan.settings, plan);
 }
 
-function studyRow(plan, task, source, index, step) {
+function studyRow(plan, task, source, index) {
   const row = element("div", "", "study-task");
+  row.dataset.task = task.id;
   const done = studyFinished(task, source);
   const outside = source?.date && task.date && task.date > source.date;
   const title = source?.title || task.title;
   const info = element("div");
   const waiting = source?.requires?.length;
   if (done) row.classList.add("study-completed");
-  const phase = task.kind === "topic" ? "Learn" :
-    ["Prepared", "Needs Revision"].includes(task.initial) ? "Revise" : "Practise";
-  const when = done ? "Completed" : !task.date ? "Set aside" : step === 1 ? "First" : step === 2 ? "Next" : "Step " + step;
-  info.append(element("p", when + " · " + phase, "study-meta"));
   const check = studyCheck(info, title, done);
   check.setAttribute("aria-label", (task.kind === "topic" ? "Complete topic " : "Mark prepared ") + title);
   check.disabled = done || !!waiting || !!outside || !source || !task.date || task.date > planDate();
@@ -287,8 +293,8 @@ function studyRow(plan, task, source, index, step) {
     }
   };
   const status = done ? "Completed" : outside ? "Exam date changed · reschedule" : source?.status || "Source missing or outside scope";
-  const unit = source?.unit || task.unit;
-  info.append(element("p", [source?.subject || task.subject, unit, status, task.minutes + " min",
+  const context = task.date ? "" : (source?.subject || task.subject) + " · " + (source?.unit || task.unit);
+  info.append(element("p", [context, status, task.minutes + " min",
     task.pinned && "Adjusted"].filter(Boolean).join(" · "), "study-meta"),
     element("p", !done && source ? studyReason(source) : task.reason, "field-hint"));
   if (waiting && !done) info.append(element("p", "Complete first · " +
@@ -337,9 +343,34 @@ function studyRow(plan, task, source, index, step) {
     refreshRoadmap(plan);
     saveStudy("Task removed.");
   }));
-  edit.append(controls, element("p", "Clear the date to set aside. Recalculating tries to fit it again.", "field-hint"));
+  edit.append(controls, element("p", "Clear the date to set aside this step and any dependent work. Recalculate to fit them again.", "field-hint"));
   row.append(edit);
   return row;
+}
+
+function sessionCard(session, plan, number, scheduled) {
+  const block = element("details", "", "study-session");
+  const header = element("summary");
+  header.append(element("strong", number + ". " + session.title),
+    element("span", [session.subject, session.unit, session.minutes + " min",
+      session.done + "/" + session.items.length + " complete"].join(" · "), "study-meta"),
+    element("span", session.objective, "field-hint"));
+  block.append(header);
+  for (const item of session.items) {
+    block.append(studyRow(plan, item.task, item.source, item.index));
+  }
+  const related = [...session.practice].filter(q => !session.items.some(item => item.source === q));
+  if (related.length) {
+    const practice = element("details", "", "study-practice");
+    practice.append(element("summary", "Related Must-Do Questions · " + related.length));
+    for (const q of related) {
+      const label = scheduled.has(q) ? "In roadmap" : "Extra practice";
+      practice.append(action(label + " · " + q.title,
+        () => openStudySource(q, plan.settings), "link-button"));
+    }
+    block.append(practice);
+  }
+  return block;
 }
 
 function renderStudy() {
@@ -358,29 +389,25 @@ function renderStudy() {
       workspace.studyPlan = makeStudyPlan(workspace, plan.settings, plan);
       saveStudy("Unfinished work rescheduled from today.");
     }));
+  if (plan.tasks.some(t => t.date)) heading.append(action("Print roadmap", () => printRoadmap(plan, sources)));
   root.append(heading, element("p", plan.start + " · " + quantity(days, "day") + " · " +
     minutes + " min per day. Rescheduling keeps your edits and starts from today.", "field-hint"));
-  if (plan.tasks.some(t => t.date && t.date < planDate() && !studyFinished(t, currentStudySource(sources, t))))
-    root.append(element("p", "You have unfinished tasks from earlier days.", "notice"));
-  for (const message of plan.warnings) root.append(element("p", "At planning time · " + message, "notice"));
-  const dates = [...new Set(plan.tasks.map(t => t.date))].sort();
-  if (!dates.length) root.append(emptyState("No tasks scheduled. Check dates, available time and included units."));
-  let step = 0;
-  for (const date of dates) {
-    const day = plan.tasks.filter(t => t.date === date);
-    const done = day.filter(t => studyFinished(t, currentStudySource(sources, t))).length;
+  const view = studySessions(plan, sources);
+  const summary = planningSummary(view, plan.warnings);
+  if (summary) root.append(element("p", "Plan summary · " + summary, "notice"));
+  if (!view.days.length) root.append(emptyState("No sessions fit right now. Check your exam time or adjust your study settings."));
+  const scheduled = new Set(plan.tasks.filter(t => t.date).map(t => currentStudySource(sources, t)));
+  let number = 0;
+  for (const day of view.days) {
     const card = element("details", "", "surface study-card");
-    card.open = !date || date === planDate() || date === dates[0];
-    const summary = date ? (date === planDate() ? "Today" : dateFormat.format(new Date(date))) +
-      " · " + dayMinutes(day, date) + " / " + minutes + " min" : "Unscheduled";
-    card.append(element("summary", summary + " · " + done + "/" + day.length + " complete"));
-    day.forEach((t, i) => {
-      const source = currentStudySource(sources, t);
-      if (date && !studyFinished(t, source)) step++;
-      card.append(studyRow(plan, t, source, i, step));
-    });
+    card.open = day.date === planDate() || day === view.days[0];
+    const label = day.date === planDate() ? "Today" : dateFormat.format(new Date(day.date));
+    card.append(element("summary", [label, quantity(day.sessions.length, "session"),
+      day.minutes + " / " + minutes + " min", day.done + "/" + day.count + " complete"].join(" · ")));
+    for (const session of day.sessions) card.append(sessionCard(session, plan, ++number, scheduled));
     root.append(card);
   }
+
   if (plan.history.length) {
     const history = element("details", "", "surface study-card");
     history.append(element("summary", "Completed history · " + plan.history.length));

@@ -75,7 +75,9 @@ function studySources(data, settings) {
       units.set(unit.id, { label: subject.name + " · " + unit.name, weight });
     }
     const seen = new Set();
-    const base = { subjectId: subject.id, subject: subject.name, date };
+    const examDate = data.exams[exam.key];
+    const startTime = subject.exams[exam.key].startTime || (date === examDate.startDate && examDate.startTime);
+    const base = { subjectId: subject.id, subject: subject.name, date, startTime };
     const groups = buildQuestionBank(data, subject, exam.key).groups;
     for (const group of groups) {
       if (!group.scope || !scope.length) continue;
@@ -104,7 +106,7 @@ function studySources(data, settings) {
     if (!scope.length) warnings.push(subject.name + " has no included units.");
     if (date && date < planDate()) warnings.push(subject.name + " has a past exam date.");
   }
-  const order = settings.strategy && connectStudySteps(sources, settings, warnings);
+  const order = settings.strategy && connectStudySteps(sources, settings, warnings, data);
   return { sources, units, warnings, deadlines, order };
 }
 
@@ -196,13 +198,16 @@ function makeStudyPlan(data, settings, previous = null) {
   }
   if ([...used.values()].some(total => total > settings.minutes))
     throw Error("Allow at least the time already completed on each day.");
+  const completed = new Map(used);
   const fits = (day, s, minutes) => dates.includes(day) && s && (!s.date || day <= s.date) &&
-    (used.get(day) || 0) + minutes <= settings.minutes;
+    (used.get(day) || 0) + minutes <= settings.minutes &&
+    (day !== s.date || (used.get(day) || 0) - (completed.get(day) || 0) + minutes <= minutesToPaper(day, s.startTime));
   const waiting = [];
   const edits = new Map();
   for (const task of previous?.tasks || []) {
     const s = currentStudySource(sources, task);
     if (!task.pinned || studyFinished(task, s)) continue;
+    if (s?.status === "Prepared" && (!s.group || settings.strategy !== "revise")) continue;
     if (strategy && s && !remaining.has(s)) {
       allocate({ ...task, date: null }, null);
       continue;
@@ -240,11 +245,14 @@ function makeStudyPlan(data, settings, previous = null) {
       new Map(ranked.map(s => [s, studyPriority(s, day, last)]));
     ranked.sort((a, b) => (manualOrder.get(a) ?? Infinity) - (manualOrder.get(b) ?? Infinity) ||
       (scores.get(b) || 0) - (scores.get(a) || 0));
+    const cutoffs = new Map(ranked.map(s => [s, day === s.date ? minutesToPaper(day, s.startTime) : Infinity]));
+    const withinTime = s => estimates.get(s) <= free &&
+      settings.minutes - free - (completed.get(day) || 0) + estimates.get(s) <= cutoffs.get(s);
     // Keep the best fitting option for each unit. Balance minutes relative to confirmed marks.
     while (free > 0) {
       const options = new Map();
       for (const s of ranked) {
-        if (!pool.has(s) || !ready(s) || estimates.get(s) > free || options.has(s.unitId)) continue;
+        if (!pool.has(s) || !ready(s) || !withinTime(s) || options.has(s.unitId)) continue;
         options.set(s.unitId, s);
         if (!balance) break;
       }
@@ -255,7 +263,7 @@ function makeStudyPlan(data, settings, previous = null) {
       if (balance && day === dates.at(-1) && load(next) === 0) {
         const cheapest = new Map();
         for (const s of ranked) {
-          if (!pool.has(s) || !ready(s) || load(s) !== 0 || estimates.get(s) > free) continue;
+          if (!pool.has(s) || !ready(s) || load(s) !== 0 || !withinTime(s)) continue;
           const old = cheapest.get(s.unitId);
           if (!old || estimates.get(s) < estimates.get(old)) cheapest.set(s.unitId, s);
         }
@@ -288,7 +296,20 @@ function editStudyTask(plan, task, minutes, date, source) {
   if (!plan.tasks.includes(task) || task.done || !planLimit(minutes, plan.settings.minutes)) return false;
   if (date && (!source || !isValidDate(date) || date < planDate() ||
       Date.parse(date) >= Date.parse(plan.start) + plan.settings.days * millisecondsPerDay || (source.date && date > source.date) ||
+      (date === source.date && minutes > minutesToPaper(date, source.startTime)) ||
       dayMinutes(plan.tasks.filter(t => t !== task), date) + minutes > plan.settings.minutes)) return false;
+  if (!date && source?.unlocks) {
+    // A dependent step cannot keep a calendar slot if its foundation is set aside.
+    const blocked = new Set(source.unlocks);
+    const ids = new Set();
+    for (const child of blocked) {
+      for (const id of child.group?.ids || [child.id]) ids.add(id);
+      for (const later of child.unlocks) blocked.add(later);
+    }
+    for (const other of plan.tasks) {
+      if (!other.done && ids.has(other.id)) other.date = null;
+    }
+  }
   Object.assign(task, { date, minutes, pinned: true });
   return true;
 }
@@ -303,4 +324,21 @@ function reorderStudyTask(plan, task, direction) {
   // Keep the chosen order relative to untouched neighbours on recalculation.
   for (const item of day) if (!item.done) item.pinned = true;
   return true;
+}
+
+function studyClockExpired(data, plan) {
+  if (!plan?.settings.strategy) return false;
+  if (plan.start !== planDate()) return true;
+  const exam = data.exams[plan.settings.examKey];
+  let minutes = 0;
+  for (const task of plan.tasks) {
+    if (task.date !== plan.start || task.done) continue;
+    minutes += task.minutes;
+    const subject = data.subjects.find(s => s.id === task.subjectId);
+    const choice = plan.settings.choices.find(c => c.id === task.subjectId);
+    if (!subject || !choice || studyDeadline(data, plan.settings, subject, choice) !== task.date) continue;
+    const time = subject.exams[plan.settings.examKey].startTime || (task.date === exam.startDate && exam.startTime);
+    if (minutes > minutesToPaper(task.date, time)) return true;
+  }
+  return false;
 }

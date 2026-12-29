@@ -26,7 +26,10 @@
   <link rel="stylesheet" href="planner.css">
   <script src="roadmap.js" defer></script>
   <script src="planner.js" defer></script>
+  <script src="study-sessions.js" defer></script>
   <script src="planner-ui.js" defer></script>
+  <link rel="stylesheet" href="print.css">
+  <script src="print.js" defer></script>
   <script src="app.js" defer></script>
   <script src="image-import.js" defer></script>
 </head>
@@ -45,7 +48,7 @@
       <a href="#papers"><span aria-hidden="true">▤</span>Previous Papers</a>
       <a href="#settings"><span aria-hidden="true">⚙</span>Settings</a>
     </nav>
-    <p class="version">Version 0.5.4.1</p>
+    <p class="version">Version 0.5.5</p>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -269,6 +272,7 @@
         <label class="field">Status<select id="bank-status"></select></label>
         <button type="button" id="bank-clear" class="link-button">Clear filters</button>
       </div>
+      <button type="button" class="button" id="print-bank" hidden>Print questions</button>
       <p id="bank-count" class="field-hint" tabindex="-1" role="status"></p>
       <div id="bank-results"></div>
       <details id="bank-archive" class="surface" hidden>
@@ -516,9 +520,11 @@
         <label class="field">Mid-Sem start date
           <input type="date" name="midSemStart" max="9999-12-31">
         </label>
+        <label class="field">Mid-Sem start time (optional)<input type="time" name="midSemTime"></label>
         <label class="field">End-Sem start date
           <input type="date" name="endSemStart" max="9999-12-31">
         </label>
+        <label class="field">End-Sem start time (optional)<input type="time" name="endSemTime"></label>
       </div>
     </fieldset>
   </template>
@@ -558,5 +564,15 @@
       <p class="unit-count"></p>
     </div>
   </template>
+  <dialog id="print-dialog" aria-labelledby="print-heading">
+    <h2 id="print-heading">Print or save as PDF</h2>
+    <p class="field-hint">Choose Save as PDF in the print window to keep a digital copy.</p>
+    <div id="print-options"></div>
+    <div class="form-actions">
+      <button class="button primary" id="print-now" type="button">Continue to print</button>
+      <button class="button" id="print-cancel" type="button">Cancel</button>
+    </div>
+  </dialog>
+  <article id="print-output"></article>
 </body>
 </html>

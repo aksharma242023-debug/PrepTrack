@@ -81,6 +81,10 @@ function hasText(value) {
   return typeof value === "string" && value.trim() !== "";
 }
 
+function validStartTime(value) {
+  return value == null || (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value));
+}
+
 function isValidWorkspace(data) {
   if (!isObject(data) || data.version !== dataVersion) return false;
   const { student, subjects } = data;
@@ -88,7 +92,7 @@ function isValidWorkspace(data) {
   if (typeof student.name !== "string" ||
       ![student.programme, student.semester, student.academicSession].every(hasText)) return false;
   if (!exams.every(({ key }) => isObject(data.exams[key]) &&
-    isValidDate(data.exams[key].startDate))) return false;
+    isValidDate(data.exams[key].startDate) && validStartTime(data.exams[key].startTime))) return false;
 
   const ids = new Set();
   function validNamedItem(item) {
@@ -106,7 +110,7 @@ function isValidWorkspace(data) {
 
     for (const { key } of exams) {
       const settings = subject.exams[key];
-      if (!isObject(settings) || !isValidDate(settings.paperDate)) return false;
+      if (!isObject(settings) || !isValidDate(settings.paperDate) || !validStartTime(settings.startTime)) return false;
       const scope = settings.includedUnitIds;
       if (scope !== null && (!Array.isArray(scope) || !scope.every(hasText))) return false;
     }
@@ -207,18 +211,27 @@ function getCountdown(examDate) {
   return `${days} days left`;
 }
 
+// Paper times are local wall-clock times. Untimed dates retain the full daily budget.
+function minutesToPaper(date, time, now = new Date()) {
+  if (!date || !time) return Infinity;
+  const start = new Date(date + "T" + time);
+  const midnight = new Date(start);
+  midnight.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.floor((start - Math.max(now, midnight)) / 60000));
+}
+
 function getUpcoming(workspace) {
   const entries = [];
   for (const exam of exams) {
     const date = workspace.exams[exam.key].startDate;
-    if (date) entries.push({ date, name: `${exam.name} starts` });
+    if (date) entries.push({ date, time: workspace.exams[exam.key].startTime, name: `${exam.name} starts` });
     for (const subject of workspace.subjects) {
       const paperDate = subject.exams[exam.key].paperDate;
-      if (paperDate) entries.push({ date: paperDate, name: `${subject.name} · ${exam.name}` });
+      if (paperDate) entries.push({ date: paperDate, time: subject.exams[exam.key].startTime, name: `${subject.name} · ${exam.name}` });
     }
   }
-  return entries.filter((entry) => daysUntil(entry.date) >= 0)
-    .sort((first, second) => first.date.localeCompare(second.date));
+  return entries.filter(entry => daysUntil(entry.date) >= 0 && minutesToPaper(entry.date, entry.time) > 0)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time || "24:00").localeCompare(b.time || "24:00"));
 }
 
 function makeDemoWorkspace() {

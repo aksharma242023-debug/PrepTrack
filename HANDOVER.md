@@ -2,7 +2,7 @@
 
 ## Version and status
 
-**v0.5.4.1 · Stage D roadmap revision complete.** Stop for student review before Stage E. Use `git log -2 --oneline` on local `master` for this checkpoint and its parent `66046a3` (v0.5.4). Earlier checkpoints include Stage C `65a8c66`, Stage B `f54e964`, Stage A `207667e` and Stage 0 `b11bec3`. No publishing is authorised.
+**v0.5.5 · Stage E functionality complete.** Based on 6e43dfd. The prior session grouping edits are included. No publishing.
 
 The workspace remains schema 1. Existing saved links stay unchanged on load. Use **Manage Question Papers → Reanalyse paper** to recalculate automatic links. The matcher preserves manual decisions, including rejected links.
 
@@ -14,6 +14,7 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 | --- | --- |
 | [index.html](./index.html) | App shell, navigation, views, forms, dialogs, and script order. |
 | [styles.css](./styles.css) | Shared styles, typography, and responsive layout. |
+| [study-sessions.js](./study-sessions.js) | Derives session groups, practice links, pending work and the planning summary. |
 | [roadmap.js](./roadmap.js) | Study windows, strategy weights, prerequisite graph and pattern preset. |
 | [planner.js](./planner.js) | Data validation, source lookup, estimates, scoring, allocation and edits. |
 | [planner-ui.js](./planner-ui.js) | Smart Study Mode and dashboard controls with [planner.css](./planner.css). |
@@ -84,6 +85,20 @@ The app validates JSON before loading or restoring it and prunes references to m
 - Unit marks can overlap across units when a question has links to more than one unit. Unknown marks are excluded from totals. Each paper has its own maximum attemptable marks.
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
+
+## Stage E functionality
+
+Optional HH:mm startTime values on exams and individual papers. minutesToPaper uses local full minutes. makeStudyPlan counts earlier pending work toward each cutoff. Active roadmaps refresh on data saves and expired windows. No backlog count or list in the UI. The schedule still retains edits and omitted IDs. print.js builds selected bank or session documents from live data. The native print flow defaults to excluding notes. Schema stays at 1.
+
+99 Node tests passed. An isolated Edge profile created a synthetic workspace, staged a syllabus, imported a generated selectable PDF into an existing plan, checked matching, analysis and preparation, rendered both selections via Edge PDF output, reloaded and restored a downloaded backup on another origin. The OS print dialog was substituted for automation. No real student data.
+
+## Stage D session review
+
+Session grouping is derived in memory. `studySessions` reads the plan and live sources and retains each task's day index for editing. It groups consecutive steps by date, subject, unit and purpose. A concept and adjacent linked practice can share one session. Approximate grouping limits are 60 minutes and five tasks, with a longer individual task kept intact. No extra study time, completion flags or session copies are written. Sessions may regroup as the roadmap changes. Prepared recall can start immediately in Quick Revision. `sessionCard` links the original bank records, including optional practice outside the schedule. `planningSummary` consolidates warnings. Unscheduled items are collapsed and excluded from scheduled totals.
+
+The old graph removed completed nodes too early. Marking Normal Forms complete in a reversed synthetic syllabus put BCNF before unfinished Functional Dependencies and Candidate Keys. `connectStudySteps` now sorts the full graph and passes unmet parents through completed nodes. An incomplete saved prerequisite outside a narrower scope blocks the dependent step until addressed. Clearing the date of a prerequisite sets its unfinished dependants aside. Existing saved dates and order are retained on load. Recalculate a previously generated plan to apply the ordering fix. Suggestions still require confirmation.
+
+Regression checks cover all three strategies, completed intermediate nodes, narrowed scope, subject and unit boundaries, manual order, durations, optional practice, set-aside tasks and summary counts. Isolated Edge at 1366 × 768 grouped five synthetic DBMS steps into 45 minutes of foundations and 40 minutes of BCNF learning and practice. Verified links to the syllabus and bank, progress, an 11-minute edit and locking. At 375 × 768 checked revision, a restricted budget, one summary, collapsed unscheduled work, linked extra practice and horizontal fit. Reload and downloaded JSON restore on a second origin matched. Mobile was emulated. No real student profile or examination material was used.
 
 ## v0.5.4.1 learning roadmap
 

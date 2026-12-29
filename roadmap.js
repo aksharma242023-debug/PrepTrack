@@ -80,28 +80,43 @@ function validStudyPreferences(items) {
     (item.pattern === null || validPattern(item.pattern)));
 }
 
-function connectStudySteps(sources, settings, warnings) {
-  const all = [...new Set(sources.values())];
+function connectStudySteps(sources, settings, warnings, data) {
+  // Remember known parents outside a narrowed scope without scheduling them.
+  const graph = new Map(sources);
+  for (const choice of settings.choices) {
+    if (!choice.edges?.length) continue;
+    const subject = data.subjects.find(s => s.id === choice.id);
+    const parents = new Set(choice.edges.map(e => e.before));
+    for (const unit of subject?.units || []) {
+      for (const topic of unit.topics) {
+        if (parents.has(topic.id) && !graph.has(topic.id)) {
+          graph.set(topic.id, { id: topic.id, topic, title: topic.name, subjectId: subject.id, outside: true });
+        }
+      }
+    }
+  }
+  const all = [...new Set(graph.values())];
   const topics = all.filter(s => s.topic);
   const edges = [];
+  const parents = new Map();
   for (const s of all) {
+    parents.set(s, new Set());
     s.requires = [];
     s.unlocks = [];
     s.strategy = settings.strategy;
   }
   function connect(before, after) {
     if (!before?.topic || !after || before.subjectId !== after.subjectId ||
-        before.topic.complete || after.requires.includes(before)) return;
-    before.unlocks.push(after);
-    after.requires.push(before);
+        parents.get(after).has(before)) return;
+    parents.get(after).add(before);
     edges.push({ before: before.id, after: after.id });
   }
   for (const c of settings.choices) {
     for (const edge of c.edges || []) {
-      const before = sources.get(edge.before), after = sources.get(edge.after);
+      const before = graph.get(edge.before), after = graph.get(edge.after);
       if (after?.topic && after.subjectId === c.id) {
         if (before?.topic) connect(before, after);
-        else warnings.push("Check the prerequisite outside the current syllabus scope for " + after.title + ".");
+        if (!before || (before.outside && !before.topic.complete && !after.outside)) warnings.push("Check the prerequisite outside the current syllabus scope for " + after.title + ".");
       }
     }
   }
@@ -112,7 +127,20 @@ function connectStudySteps(sources, settings, warnings) {
     }
   }
   topics.forEach((s, index) => { s.position = index; });
-  return learningOrder(all.map(s => s.id), edges).map(id => sources.get(id));
+  const order = learningOrder(all.map(s => s.id), edges).map(id => graph.get(id));
+  // Walk the full graph first. A completed intermediate step passes on its
+  // unresolved parents so that an earlier gap cannot disappear from the chain.
+  for (const s of order) {
+    const needed = new Set();
+    for (const prior of parents.get(s)) {
+      if (prior.topic.complete) {
+        for (const earlier of prior.requires) needed.add(earlier);
+      } else needed.add(prior);
+    }
+    s.requires = [...needed];
+    if (!s.topic?.complete) for (const prior of needed) prior.unlocks.push(s);
+  }
+  return order.filter(s => !s.outside);
 }
 
 // Pass the value of a practice goal back through the topics needed to reach it.
