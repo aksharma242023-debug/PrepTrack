@@ -93,3 +93,11 @@ The workspace is stored only in that browser profile and at that site address (o
 | [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
 Version 0.4.4 does not include OCR, smart study planning, or AI integration.
+
+## Run regression tests
+
+From the project root, run `node --test` with Node.js 22 (verified on 22.23.2). No npm packages or server are required for the tests. Node.js is optional for using PrepTrack.
+
+The [tests](./tests/) load the existing scripts in an isolated JavaScript context and use synthetic records. They check workspace validation, older backup fields, exam scopes, syllabus merging, PDF row and table parsing, question extraction, matching decisions, marks and priority ranking. To run one file, use `node --test tests/ranking.test.js`.
+
+Browser checks are separate. Use a fresh profile or a disposable local origin and verify the setup screen is empty before testing. See [HANDOVER.md](./HANDOVER.md) for the checklist and the limits of the latest verification. Keep real student backups, personal notes, photographs and exam documents outside the served project folder and Git. Only commit synthetic test data.

@@ -2,9 +2,9 @@
 
 ## Version and status
 
-The current working implementation is **v0.4.4**, as shown in the app and README. This milestone refined the Previous Papers dashboard, including the Historical Topic Coverage chart, review counts, compact tables, and paper management. The dashboard uses the existing extraction, matching, ranking, and storage logic. The latest browser verification used the DBMS syllabus and the 2026–27 end-semester paper in a disposable workspace. [index.html](./index.html) · [README.md](./README.md)
+The current working implementation is **v0.4.4**, as shown in the app and README. This milestone refined the Previous Papers dashboard, including the Historical Topic Coverage chart, review counts, compact tables, and paper management. The dashboard uses the existing extraction, matching, ranking, and storage logic. An earlier browser verification used the DBMS syllabus and the 2026–27 end-semester paper in a disposable workspace. [index.html](./index.html) · [README.md](./README.md)
 
-The working tree contains the v0.4.x implementation. The latest committed stable snapshot is **v0.3.1** at `746b638bc57ee5106120aa988044c07a5e1313d7` (`Complete PrepTrack v0.3.1 syllabus import`). A fresh checkout of that commit will show the earlier syllabus-import version.
+**Stage 0 complete.** Local checkpoint `a581f84` on `master` preserves the v0.4.4 app on top of v0.3.1 (`746b638`). The following commit adds tests and documentation only. Run `git log -2 --oneline` for both hashes. No application logic or workspace schema changed in Stage 0. Wait for student review before Stage A.
 
 ## Architecture
 
@@ -69,26 +69,28 @@ The app validates JSON before loading or restoring it and prunes references to m
 - Matching is heuristic and can miss synonyms or suggest imperfect links. Use aliases and **Verify Question Matches** for corrections. Fewer than three papers triggers a small-sample warning while keeping the analysis available.
 - Unit marks can overlap across units when a question has links to more than one unit. Unknown marks are excluded from totals. Each paper has its own maximum attemptable marks.
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
-- The repository has no checked-in automated test harness. Browser checks below describe the most recent verified workflows and fixtures.
+- The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
 
-## Git handoff
+## Stage 0 verification and Git handoff
 
-Snapshot taken on **2026-12-29** on branch `master`. The local history also includes `ac9d609` for v0.2 and `ae2469d` for v0.1. Git listed no tags or configured remotes. The index was empty before this handover.
+- All nine application scripts parsed. The local v0.4.4 commit includes the previously untracked paper files, handover and ignore rules. Staged paths and content were checked for private documents, identifiable records and credentials. No such material was found. Keep genuine documents and backups outside the served project directory. Ignore rules do not prevent a local HTTP server from serving a file.
+- A temporary headless Edge session used a fresh profile and loopback server. Checks passed for demo isolation, setup with a pasted two-unit syllabus and practical, shared completion, custom Mid-Sem scope, three synthetic papers, automatic links, confirmation through Edit paper, reanalysis, replacement, deletion and board content. The local PDF.js worker extracted a five-mark question from a generated one-page PDF.
+- The downloaded JSON matched the reloaded workspace and restored on another empty origin. The desktop viewport was 1366 × 768. A 375-pixel viewport showed no document overflow on Previous Papers and Tab reached a selector. This was a limited check, not a full visual, mobile-device or keyboard audit. The temporary browser driver is outside Git.
+- All 21 Node tests passed under Node.js 22.23.2. The DBMS originals and photographs were unavailable in the repository. The DBMS counts below are historical reference values only. No OCR or target-laptop performance measurement was attempted in this stage.
 
-| Status before adding this handover | Paths |
-| --- | --- |
-| Modified tracked files | [README.md](./README.md), [app.js](./app.js), [editors.js](./editors.js), [import.js](./import.js), [index.html](./index.html), [styles.css](./styles.css), [workspace.js](./workspace.js) |
-| Untracked v0.4.x application files | [paper-dashboard.css](./paper-dashboard.css), [paper-dashboard.js](./paper-dashboard.js), [paper-ui.js](./paper-ui.js), [papers.js](./papers.js) |
+## Approved direction after review
 
-Keep these working-tree files together when moving to a new session. The v0.4.x files are required by the current page. This handover is also a working-tree file.
+1. **A** Improve matching and unit-aware verification. Never infer a unit from a question number unless the student has confirmed the exam pattern. Preserve confirmed and rejected links.
+2. **B** Add Must-Do Questions and move practicals under Subjects without losing data. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
+3. **C** Add local, on-demand OCR and image review. Measure against authorised original photos and paper text. Evaluate memory and speed on a Ryzen 5 laptop with 8 GB RAM.
+4. **D** Support single sessions and multi-day plans based on exam dates and daily available study time. Respect each time budget.
+5. **E** Integrate the dashboard, browser printing and usability improvements. Keep the interface compact, use student-friendly wording and prioritise working features.
 
-## Pending improvements
-
-- Create a local v0.4.4 checkpoint if the user requests a commit. Review tracked and untracked files together before staging.
-- Add repeatable regression fixtures for extraction, matching, analysis updates, and backup compatibility if automated coverage becomes a priority. Use synthetic fixtures or files explicitly approved for the repository.
-- OCR, Smart Study Planning, and AI integration are separate future work. Start a new milestone only with user approval.
+Keep the architecture simple, free and local. Test each stage, explain the logic, update README and HANDOVER, review staged contents and commit locally after successful checks. Preserve history. Do not publish.
 
 ## Run and test
+
+Run `node --test` from the repository root for the synthetic regression suite. No package installation is needed.
 
 1. Reuse the established live-preview address and browser profile for regular use. With Python already installed, run the command below from the project root and open `http://127.0.0.1:3000/index.html`. On macOS or Linux, use `python3` in place of `py`. No build step or package installation is required. The localhost server allows the browser to load the PDF.js worker. [README.md](./README.md)
 
@@ -99,7 +101,7 @@ Keep these working-tree files together when moving to a new session. The v0.4.x 
 2. Use a **disposable origin** such as `http://127.0.0.1:3143/index.html` or a separate browser profile for testing. Confirm that the setup screen is empty before creating a test workspace. Reset and delete only inside that disposable workspace.
 3. Import the existing DBMS syllabus and the **2026–27 End-Semester Examination** if those documents are available locally and authorised for testing. They are external QA fixtures. The last verified import showed **77 syllabus topics, 25 questions, 21 automatically matched, 0 manually confirmed, and 4 requiring review**. Coverage showed **21 observed and 56 not yet observed**. The paper displayed **140 offered marks** and **100 maximum attemptable marks**.
 4. Add a second and third test paper, then edit, reanalyse, replace, and delete test papers. Verify the board rankings and charts refresh, review counts represent uncertain and unmatched questions, and confirming a match moves it out of the attention list. Check **View All** affects only its panel and **Clear filters** leaves the overview unchanged.
-5. Test keyboard navigation, topic drill-downs, and the desktop and mobile layouts. The last browser verification showed all three tables beginning in the first **1366 × 768** viewport. Refresh and check that data persists. For a backup check, restore a downloaded test backup on a second disposable origin.
+5. Test keyboard navigation, topic drill-downs, and the desktop and mobile layouts. The earlier DBMS verification showed all three tables beginning in the first **1366 × 768** viewport. Refresh and check that data persists. For a backup check, restore a downloaded test backup on a second disposable origin.
 6. Optional static checks on Windows with Node.js installed. These checks do not open or write browser storage.
 
    ```powershell
