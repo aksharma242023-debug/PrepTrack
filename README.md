@@ -1,38 +1,43 @@
 # PrepTrack
 
-PrepTrack is a semester-based academic preparation website for university students.
-Version 0.1 is a local, read-only prototype built with HTML, CSS, and vanilla JavaScript.
+PrepTrack is a semester preparation website for university students. Version 0.2 adds a personalised workspace, editable syllabuses, exam schedules, and browser storage. It uses HTML, CSS, and plain JavaScript with no accounts, backend, or dependencies.
 
 ## Run locally
 
-1. Keep all four project files in the same folder.
-2. Double-click [index.html](./index.html) to open it in a browser.
-3. Use the navigation to visit Dashboard, Mid-Sem, End-Sem, Subjects, and Practicals.
-   After editing a file, save it and refresh the browser.
+1. Keep the project files together and double-click [index.html](./index.html) to open it in your browser.
+2. Enter your programme, semester, and academic session, then select **Create workspace**. Your name, initial subjects, and dates are optional. **Explore demo** opens temporary example data and never saves it over your semester.
+3. Reopen the same file in the same browser profile to return to your workspace. If your browser blocks or does not retain storage for local files, serve this folder on localhost with a static server you already use and always reopen the same localhost address and port. LocalStorage on a file URL is browser-dependent.
 
-No installation, internet connection, or local server is required.
+## What you can do
 
-## What's in v0.1
+- **Subjects and Practicals:** Add, edit, categorise, or delete subjects. Add, rename, or remove units and topics. New theory subjects get five editable units; practical subjects start without units. Tick a topic to mark it complete and untick it to mark it pending.
+- **Bulk entry:** Paste one item per line. Subject lists also accept `Subject name | Optional code`. Blank lines are ignored. You can enter initial subjects in setup or add subjects, units, and topics in bulk later.
+- **Mid-Sem and End-Sem:** Expand a subject to set its paper date or select included units. Default scope is the first three units for Mid-Sem and the first five for End-Sem. Changing an exam's date or scope doesn't modify your syllabus. A topic completed in one panel is complete anywhere that topic appears.
+- **Dashboard:** See overall exam countdowns and a single date-ordered list of upcoming exam starts and papers, including dates that are today. The exam panels also show each paper's countdown, including unannounced and passed dates.
+- **Settings:** Edit academic details and overall start dates. **Reset workspace** asks for confirmation before deleting all PrepTrack data stored for this workspace in the current browser context.
 
-- **Dashboard:** Sample exam dates, countdowns, overall syllabus progress, and a subject list.
-- **Mid-Sem and End-Sem:** The same syllabus filtered to Units 1–3 and Units 1–5 respectively. Expand a subject to see its units and their sample completion status.
-- **Subjects:** Four sample subjects with their codes and total unit counts.
-- **Practicals:** A placeholder only.
+## How the data works
 
-The example subjects, dates, and completed units are fictional. Countdown labels are calculated on page load using your local calendar date. They show days remaining, “Exam today,” or “Exam date passed.” There is no saved progress, data editing, or backend in this version.
+One workspace object contains the student profile, overall exam start dates, and a list of subjects. Each subject contains its units and the paper date and scope for each exam. Each unit contains topics, and each topic stores its own `complete` flag. Exams reference that syllabus instead of keeping separate copies.
 
-## How the files fit together
+Subjects, units, and topics have stable IDs that are created once and saved. Custom exam scopes contain unit IDs, not names, so renaming a unit won't break its exam selection. Deleting a unit removes its ID from both scopes. A scope of `null` means “use the exam default”; an empty array means “custom scope with no included units.”
 
-| File | Purpose |
+Progress counts **completed topics ÷ total topics × 100**, rounded to the nearest whole percentage. Unit progress counts that unit's topics; subject progress counts the topics in the units being shown. Overall exam progress counts only topics in included **theory** units, even when the schedule includes practical papers. Zero completed topics out of a nonempty syllabus shows **0%**; a syllabus without any topics shows **No topics yet** instead.
+
+## How LocalStorage works
+
+LocalStorage is a small store built into your browser. PrepTrack converts the workspace to JSON and saves it under `preptrack.workspace`. On load it parses and validates the shape and format version before displaying anything. If the stored value can't be read, the app shows a warning and leaves it alone unless you confirm creating a replacement workspace. If the browser rejects a save, you'll see a warning while you can still use the changes on the open page.
+
+The workspace is stored only in that browser profile and at that site address (or local file location, depending on browser behaviour). Clearing browser data, changing browsers or devices, or using private browsing can make the workspace unavailable. There's no cloud sync or backup in this version.
+
+## Where to start reading the code
+
+| File | What it does |
 | --- | --- |
-| [index.html](./index.html) | Defines the five views, navigation, and HTML templates that JavaScript fills in. |
-| [styles.css](./styles.css) | Sets colours, typography, and spacing through CSS variables and adapts the layout for narrow screens. |
-| [app.js](./app.js) | Holds the sample subjects and exam settings, calculates dates and progress, fills the templates, and switches views. |
-| [README.md](./README.md) | Explains the version, files, and local setup. |
+| [index.html](./index.html) | Defines the views, forms, and reusable HTML templates. |
+| [styles.css](./styles.css) | Holds the colours, typography, spacing, and responsive layout. |
+| [workspace.js](./workspace.js) | Defines the data structure and handles IDs, save-file validation, scope, progress, countdowns, and demo data. |
+| [editors.js](./editors.js) | Builds the editing forms and applies validated changes to the workspace. |
+| [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
-## Follow the data
-
-1. Start with `subjects` and `exams` at the top of [app.js](./app.js). A unit marked `complete: true` counts toward progress. Each exam defines a sample date and how many units to include from each subject.
-2. `renderExam()` selects the in-scope units and uses `getProgress()` to divide completed units by total units, multiply by 100, and round to a whole percentage. For example, the default Mid-Sem data has 8 completed units out of 12, or 67%. The percentage is calculated across units, not averaged from subject percentages.
-3. `renderExamStats()` fills the countdown and progress displays on both the Dashboard and the exam view. `getCountdown()` compares the sample exam date with today's date. `renderSubjects()` fills the two subject lists from the same dataset.
-4. `showView()` reads the URL fragment (for example, `#mid-sem`), shows the corresponding section, and marks the active navigation link. This also lets the browser's Back and Forward buttons work without reloading the page.
+Version 0.2 does not include PDF uploads, past-paper analysis, study planning, advanced practical tracking, or AI integration.

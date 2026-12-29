@@ -1,188 +1,433 @@
-// Each subject has one ordered syllabus. Both exam panels read from these same units.
-const subjects = [
-  {
-    code: "CS201",
-    name: "Data Structures",
-    units: [
-      { title: "Arrays and linked lists", complete: true },
-      { title: "Stacks and queues", complete: true },
-      { title: "Trees and heaps", complete: false },
-      { title: "Graphs", complete: false },
-      { title: "Searching and sorting", complete: false },
-    ],
-  },
-  {
-    code: "CS202",
-    name: "Discrete Mathematics",
-    units: [
-      { title: "Logic and proofs", complete: true },
-      { title: "Sets and relations", complete: true },
-      { title: "Counting principles", complete: true },
-      { title: "Graph theory", complete: true },
-      { title: "Boolean algebra", complete: false },
-    ],
-  },
-  {
-    code: "CS203",
-    name: "Computer Organisation",
-    units: [
-      { title: "Data representation", complete: true },
-      { title: "Digital logic", complete: false },
-      { title: "Processor organisation", complete: false },
-      { title: "Memory hierarchy", complete: false },
-      { title: "Input and output", complete: false },
-    ],
-  },
-  {
-    code: "CS204",
-    name: "Object-Oriented Programming",
-    units: [
-      { title: "Classes and objects", complete: true },
-      { title: "Inheritance", complete: true },
-      { title: "Polymorphism", complete: false },
-      { title: "Exception handling", complete: false },
-      { title: "Collections", complete: false },
-    ],
-  },
-];
-
-// These are fictional exam dates, written as YYYY-MM-DD.
-const exams = [
-  { id: "mid-sem", name: "Mid-Sem", date: "2027-02-15", unitLimit: 3 },
-  { id: "end-sem", name: "End-Sem", date: "2027-04-19", unitLimit: 5 },
-];
-
 const views = [...document.querySelectorAll("main > section")];
-const navLinks = document.querySelectorAll(".site-nav a");
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  dateStyle: "long",
-  timeZone: "UTC",
-});
+const navigation = document.querySelector(".site-nav");
+const navLinks = navigation.querySelectorAll("a");
+const setupForm = document.querySelector("#setup-form");
+const settingsForm = document.querySelector("#settings-form");
+const storageMessage = document.querySelector("#storage-message");
+const appStatus = document.querySelector("#app-status");
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" });
 
-function getCountdown(examDate) {
-  const today = new Date();
-  // Compare calendar dates at UTC midnight so time zones and daylight saving
-  // do not make one calendar day look shorter or longer than 24 hours.
-  const todayAtMidnight = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const examAtMidnight = new Date(examDate).getTime();
-  const millisecondsPerDay = 24 * 60 * 60 * 1000;
-  const daysLeft = (examAtMidnight - todayAtMidnight) / millisecondsPerDay;
+let saved = loadWorkspace();
+let workspace = saved.data;
+let demoMode = false;
 
-  if (daysLeft < 0) return "Exam date passed";
-  if (daysLeft === 0) return "Exam today";
-  if (daysLeft === 1) return "1 day left";
-  return `${daysLeft} days left`;
+function element(tag, text = "", className = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
 }
 
-function getProgress(units) {
-  const completed = units.filter((unit) => unit.complete).length;
-  const total = units.length;
-  const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
-
-  return { completed, total, percentage };
+function action(label, onClick, className = "button") {
+  const button = element("button", label, className);
+  button.type = "button";
+  button.addEventListener("click", onClick);
+  return button;
 }
 
-function renderExamStats(container, exam, progress) {
-  const stats = document.querySelector("#exam-stats-template").content.cloneNode(true);
-  stats.querySelector(".countdown-label").textContent = getCountdown(exam.date);
-
-  const date = stats.querySelector("time");
-  date.dateTime = exam.date;
-  date.textContent = dateFormat.format(new Date(exam.date));
-
-  stats.querySelector(".percentage").textContent = `${progress.percentage}%`;
-  stats.querySelector(".unit-count").textContent =
-    `${progress.completed} of ${progress.total} units complete`;
-
-  const progressBar = stats.querySelector("progress");
-  progressBar.value = progress.percentage;
-  progressBar.setAttribute("aria-label", `${exam.name} syllabus progress`);
-  container.append(stats);
+function template(id) {
+  return document.getElementById(id).content.cloneNode(true);
 }
 
-function renderExam(exam) {
-  const summary = document.getElementById(`${exam.id}-summary`);
-  const panel = document.getElementById(exam.id);
-  const syllabusList = panel.querySelector(".syllabus-list");
-  const subjectTemplate = document.querySelector("#syllabus-subject-template");
-  const unitTemplate = document.querySelector("#unit-row-template");
-  const examUnits = [];
-
-  for (const subject of subjects) {
-    // slice() selects the exam scope without changing the original syllabus.
-    const units = subject.units.slice(0, exam.unitLimit);
-    examUnits.push(...units);
-
-    const subjectRow = subjectTemplate.content.cloneNode(true);
-    const progress = getProgress(units);
-    subjectRow.querySelector(".subject-name").textContent = subject.name;
-    subjectRow.querySelector(".unit-count").textContent =
-      `${progress.completed} of ${progress.total} complete`;
-
-    const unitList = subjectRow.querySelector(".unit-list");
-    units.forEach((unit, index) => {
-      const row = unitTemplate.content.cloneNode(true);
-      row.querySelector(".unit-title").textContent = `Unit ${index + 1}: ${unit.title}`;
-      const status = row.querySelector(".unit-status");
-      status.textContent = unit.complete ? "Complete" : "Not complete";
-      status.classList.toggle("is-complete", unit.complete);
-      unitList.append(row);
-    });
-
-    syllabusList.append(subjectRow);
-  }
-
-  const progress = getProgress(examUnits);
-  for (const container of [summary, panel]) {
-    container.querySelector(".scope").textContent = `Units 1–${exam.unitLimit} per subject`;
-    renderExamStats(container.querySelector(".exam-stats"), exam, progress);
-  }
+function showStorageMessage(message) {
+  storageMessage.textContent = message;
+  storageMessage.hidden = !message;
 }
 
-function renderSubjects(list) {
-  const template = document.querySelector("#subject-row-template");
-
-  for (const subject of subjects) {
-    const row = template.content.cloneNode(true);
-    row.querySelector(".subject-code").textContent = subject.code;
-    row.querySelector(".subject-name").textContent = subject.name;
-    row.querySelector(".unit-count").textContent = `${subject.units.length} units`;
-    list.append(row);
-  }
-}
-
-function showView(moveFocus) {
-  // Use the part of the URL after "#" so links and browser Back/Forward work.
-  const viewId = window.location.hash.slice(1);
-  const activeView = views.find((view) => view.id === viewId) || views[0];
-
-  for (const view of views) {
-    view.hidden = view !== activeView;
-  }
-
-  for (const link of navLinks) {
-    if (link.hash === `#${activeView.id}`) {
-      link.setAttribute("aria-current", "page");
-      document.title = `${link.textContent} | PrepTrack`;
-    } else {
-      link.removeAttribute("aria-current");
+function saveWorkspace(message, focusId) {
+  if (!demoMode) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(workspace));
+      saved = { data: workspace, message: "" };
+      showStorageMessage("");
+    } catch {
+      showStorageMessage("Changes are active on this page, but could not be saved. They may be lost on refresh.");
+      message = "Changes applied, but not saved to browser storage.";
     }
   }
 
-  if (moveFocus) {
-    activeView.querySelector("h1").focus();
+  renderWorkspace();
+  appStatus.textContent = message;
+  if (focusId) document.getElementById(focusId)?.focus();
+  return message;
+}
+
+function showView(moveFocus = false) {
+  // Hash navigation keeps direct links and browser Back/Forward working.
+  const requested = window.location.hash.slice(1);
+  const active = workspace
+    ? views.find((view) => view.id === requested && view.id !== "setup") || document.querySelector("#dashboard")
+    : document.querySelector("#setup");
+
+  for (const view of views) view.hidden = view !== active;
+  navigation.hidden = !workspace;
+  document.querySelector("#workspace-heading").hidden = !workspace;
+
+  for (const link of navLinks) {
+    if (link.hash === `#${active.id}`) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+
+  const heading = active.querySelector("h1");
+  document.title = `${heading.textContent} | PrepTrack`;
+  if (moveFocus) heading.focus();
+}
+
+function goToView(id) {
+  if (window.location.hash === `#${id}`) showView(true);
+  else window.location.hash = id;
+}
+
+function fillProgress(block, progress, label) {
+  const bar = block.querySelector("progress");
+  bar.hidden = progress.total === 0;
+  if (!bar.hidden) bar.value = progress.percentage;
+  bar.setAttribute("aria-label", label);
+  block.querySelector(".percentage").textContent = bar.hidden ? "" : `${progress.percentage}%`;
+  block.querySelector(".unit-count").textContent = bar.hidden
+    ? "No topics yet"
+    : `${progress.completed} of ${progress.total} topics complete`;
+}
+
+function progressBlock(units, label, shortLabel = label) {
+  const block = template("progress-template");
+  block.querySelector(".progress-heading span").textContent = shortLabel;
+  fillProgress(block, getProgress(units), label);
+  return block;
+}
+
+function fillTime(time, date) {
+  time.hidden = date === null;
+  if (date !== null) {
+    time.dateTime = date;
+    time.textContent = dateFormat.format(new Date(date));
   }
 }
 
-for (const exam of exams) {
-  renderExam(exam);
+function renderExamStats(container, exam, progress) {
+  const stats = template("exam-stats-template");
+  const date = workspace.exams[exam.key].startDate;
+  stats.querySelector(".countdown-label").textContent = getCountdown(date);
+  fillTime(stats.querySelector("time"), date);
+  stats.querySelector(".exam-date").hidden = date === null;
+  fillProgress(stats, progress, `${exam.name} theory syllabus progress`);
+  container.replaceChildren(stats);
 }
-renderSubjects(document.querySelector("#dashboard-subjects"));
-renderSubjects(document.querySelector("#semester-subjects"));
-showView(false);
 
-window.addEventListener("hashchange", () => showView(true));
+function emptyState(text) {
+  return element("p", text, "surface empty-state");
+}
+
+function subjectLabel(subject) {
+  return subject.code ? `${subject.name} · ${subject.code}` : subject.name;
+}
+
+function renderUpcoming() {
+  const container = document.querySelector("#upcoming");
+  const entries = getUpcoming(workspace);
+  if (entries.length === 0) {
+    container.replaceChildren(emptyState("No upcoming dates. Add exam start dates in Settings or paper dates in an exam panel."));
+    return;
+  }
+
+  const list = element("ul", "", "surface subject-list");
+  list.setAttribute("role", "list");
+  for (const entry of entries) {
+    const row = element("li", "", "subject-row");
+    const time = element("time", "", "unit-count");
+    fillTime(time, entry.date);
+    row.append(element("strong", entry.name), time);
+    list.append(row);
+  }
+  container.replaceChildren(list);
+}
+
+function renderDashboardSubjects() {
+  const container = document.querySelector("#dashboard-subjects");
+  if (workspace.subjects.length === 0) {
+    container.replaceChildren(emptyState("No subjects yet. Add theory subjects in Subjects or lab subjects in Practicals."));
+    return;
+  }
+  const list = element("ul", "", "surface subject-list");
+  list.setAttribute("role", "list");
+  for (const subject of workspace.subjects) {
+    const row = element("li", "", "subject-row");
+    const category = subject.type === "theory" ? "Theory" : "Practical";
+    const progress = getProgress(subject.units);
+    const status = progress.total === 0 ? "No topics yet" : `${progress.percentage}% complete`;
+    row.append(element("strong", subjectLabel(subject)), element("span", `${category} · ${status}`, "unit-count"));
+    list.append(row);
+  }
+  container.replaceChildren(list);
+}
+
+function renderTopic(topic, unit, context) {
+  const row = element("li", "", "topic-row");
+  const label = element("label", "", "topic-label");
+  const checkbox = element("input");
+  checkbox.type = "checkbox";
+  checkbox.id = `${context}-topic-${topic.id}`;
+  checkbox.checked = topic.complete;
+  checkbox.addEventListener("change", () => {
+    // The editor and both exam panels use the same topic object.
+    topic.complete = checkbox.checked;
+    saveWorkspace(topic.complete ? "Topic marked complete." : "Topic marked pending.", checkbox.id);
+  });
+
+  const state = element("span", topic.complete ? "Complete" : "Pending", "topic-state");
+  if (topic.complete) state.classList.add("is-complete");
+  label.append(checkbox, element("span", topic.name), state);
+  row.append(label);
+
+  if (context === "manage") {
+    const controls = element("div", "", "row-actions");
+    controls.append(
+      action("Rename topic", () => editTopic(unit, topic), "link-button"),
+      action("Remove topic", () => {
+        if (!window.confirm(`Remove “${topic.name}” and its completion status?`)) return;
+        unit.topics = unit.topics.filter((item) => item !== topic);
+        saveWorkspace("Topic removed.", `manage-unit-${unit.id}`);
+      }, "link-button danger"),
+    );
+    row.append(controls);
+  }
+
+  return row;
+}
+
+function renderUnit(subject, unit, context) {
+  const block = element("section", "", "unit-block");
+  const title = element("h3", unit.name);
+  title.id = `${context}-unit-${unit.id}`;
+  title.tabIndex = -1;
+  block.append(title, progressBlock([unit], `${unit.name} progress`, "Unit progress"));
+
+  if (unit.topics.length) {
+    const list = element("ul", "", "topic-list");
+    list.setAttribute("role", "list");
+    for (const topic of unit.topics) list.append(renderTopic(topic, unit, context));
+    block.append(list);
+  }
+
+  if (context === "manage") {
+    const controls = element("div", "", "row-actions unit-actions");
+    controls.append(
+      action("Add topic", () => editTopic(unit)),
+      action("Add topics in bulk", () => bulkTopics(unit)),
+      action("Rename unit", () => editUnit(subject, unit), "link-button"),
+      action("Remove unit", () => {
+        if (!window.confirm(`Remove “${unit.name}”, its topics, and its exam scope references?`)) return;
+        subject.units = subject.units.filter((item) => item !== unit);
+        pruneExamScopes(subject);
+        saveWorkspace("Unit removed.", `manage-subject-${subject.id}`);
+      }, "link-button danger"),
+    );
+    block.append(controls);
+  }
+
+  return block;
+}
+
+function renderSubject(subject, exam, openSubjects) {
+  const fragment = template("subject-template");
+  const context = exam ? exam.id : "manage";
+  const units = exam ? getExamUnits(subject, exam) : subject.units;
+  const subjectId = `${context}-subject-${subject.id}`;
+  const details = fragment.querySelector("details");
+  details.dataset.subject = subjectId;
+  details.open = openSubjects.has(subjectId);
+  details.querySelector("summary").id = subjectId;
+  details.querySelector(".subject-name").textContent = subjectLabel(subject);
+
+  const progress = getProgress(units);
+  const summary = details.querySelector(".unit-count");
+  const percentage = progress.total === 0 ? "No topics yet" : `${progress.percentage}%`;
+  const isPracticalExam = subject.type === "practical" && exam;
+  summary.textContent = isPracticalExam ? `Practical · ${percentage}` : percentage;
+
+  const content = details.querySelector(".subject-content");
+  const controls = element("div", "", "row-actions");
+  if (exam) {
+    const settings = subject.exams[exam.key];
+    summary.textContent += ` · ${getCountdown(settings.paperDate)}`;
+    const scope = settings.includedUnitIds === null
+      ? `Default: first ${exam.unitLimit} units`
+      : "Custom scope";
+    const dateLabel = element("p", `Paper: ${getCountdown(settings.paperDate)}`, "paper-date");
+    if (settings.paperDate !== null) {
+      const time = element("time");
+      fillTime(time, settings.paperDate);
+      dateLabel.append(" · ", time);
+    }
+    content.append(dateLabel, element("p", `${scope} · ${units.length} included`, "field-hint"));
+    controls.append(action("Edit paper date and scope", () => editExamSubject(subject, exam)));
+  } else {
+    controls.append(
+      action("Edit subject", () => editSubject(subject.type, subject)),
+      action("Add unit", () => editUnit(subject)),
+      action("Add units in bulk", () => bulkUnits(subject)),
+      action("Delete subject", () => {
+        if (!window.confirm(`Delete “${subject.name}” and all its syllabus, progress, and paper dates?`)) return;
+        workspace.subjects = workspace.subjects.filter((item) => item !== subject);
+        saveWorkspace("Subject deleted.");
+        document.querySelector(`[data-add-subject="${subject.type}"]`).focus();
+      }, "link-button danger"),
+    );
+  }
+
+  content.append(progressBlock(units, `${subject.name} progress`, "Subject progress"), controls);
+  for (const unit of units) content.append(renderUnit(subject, unit, context));
+  if (units.length === 0) {
+    content.append(element("p", exam ? "No units in this exam scope." : "No units yet.", "field-hint"));
+  }
+  return fragment;
+}
+
+function renderSubjectList(container, subjects, exam, openSubjects, emptyMessage) {
+  if (subjects.length === 0) {
+    container.replaceChildren(emptyState(emptyMessage));
+    return;
+  }
+
+  const list = element("div", "", "surface");
+  for (const subject of subjects) list.append(renderSubject(subject, exam, openSubjects));
+  container.replaceChildren(list);
+}
+
+function renderExam(exam, openSubjects) {
+  const units = workspace.subjects.filter((subject) => subject.type === "theory")
+    .flatMap((subject) => getExamUnits(subject, exam));
+  const progress = getProgress(units);
+  const panel = document.getElementById(exam.id);
+  renderExamStats(panel.querySelector(".exam-stats"), exam, progress);
+  renderExamStats(document.querySelector(`#${exam.id}-summary .exam-stats`), exam, progress);
+  renderSubjectList(panel.querySelector(".syllabus-list"), workspace.subjects, exam, openSubjects,
+    "No subjects yet. Add theory or practical subjects before configuring paper dates and scope.");
+}
+
+function renderWorkspace() {
+  if (!workspace) return;
+  const openSubjects = new Set(
+    [...document.querySelectorAll("details[data-subject][open]")].map((details) => details.dataset.subject),
+  );
+
+  const { student } = workspace;
+  document.querySelector("#workspace-details").textContent =
+    `${student.programme} / Semester ${student.semester}`;
+  document.querySelector("#dashboard-session").textContent = student.name
+    ? `${student.name} · ${student.academicSession}`
+    : student.academicSession;
+  document.querySelector("#demo-banner").hidden = !demoMode;
+  document.querySelector(".reset-panel").hidden = demoMode;
+  fillAcademicForm(settingsForm, workspace);
+  renderUpcoming();
+  renderDashboardSubjects();
+  for (const exam of exams) renderExam(exam, openSubjects);
+  renderSubjectList(document.querySelector("#semester-subjects"),
+    workspace.subjects.filter((subject) => subject.type === "theory"),
+    null, openSubjects, "No theory subjects yet. Add a subject to start building your syllabus.");
+  renderSubjectList(document.querySelector("#practical-subjects"),
+    workspace.subjects.filter((subject) => subject.type === "practical"),
+    null, openSubjects, "No practical subjects yet. Add a practical to organise its units and topics.");
+}
+
+for (const form of [setupForm, settingsForm]) {
+  form.querySelector(".academic-fields").append(template("academic-template"));
+}
+
+setupForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const details = readAcademicForm(setupForm);
+  if (!details) return;
+  const fields = new FormData(setupForm);
+  const subjects = [];
+  for (const type of ["theory", "practical"]) {
+    const names = parseSubjectLines(fields.get(type));
+    if (names.some((subject) => !subject.name)) {
+      showFormError(setupForm, "Each subject line needs a name before the optional code.");
+      return;
+    }
+    for (const { name, code } of names) subjects.push(makeSubject(name, code, type));
+  }
+
+  if (saved.unreadable && !window.confirm("Replace the unreadable saved workspace with this new workspace?")) return;
+  workspace = makeWorkspace(details.student, details.examDates, subjects);
+  saveWorkspace("Workspace created.");
+  setupForm.reset();
+  goToView("dashboard");
+});
+
+settingsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const details = readAcademicForm(settingsForm);
+  if (!details) return;
+  workspace.student = details.student;
+  for (const { key } of exams) workspace.exams[key].startDate = details.examDates[key];
+  document.querySelector("#settings-status").textContent =
+    saveWorkspace(demoMode ? "Demo settings updated." : "Settings updated.");
+  settingsForm.querySelector("button").focus();
+});
+
+function resetWorkspace() {
+  if (!window.confirm("Reset this workspace? All academic details, subjects, dates, and progress will be deleted.")) return;
+  try {
+    localStorage.removeItem(storageKey);
+  } catch {
+    showStorageMessage("The workspace could not be reset because browser storage is unavailable.");
+    return;
+  }
+  saved = { data: null, message: "" };
+  workspace = null;
+  setupForm.reset();
+  showStorageMessage("");
+  goToView("setup");
+}
+
+document.querySelector("#reset-workspace").addEventListener("click", resetWorkspace);
+
+document.querySelector("#open-demo").addEventListener("click", () => {
+  demoMode = true;
+  workspace = makeDemoWorkspace();
+  showStorageMessage("");
+  renderWorkspace();
+  goToView("dashboard");
+});
+
+document.querySelector("#exit-demo").addEventListener("click", () => {
+  demoMode = false;
+  saved = loadWorkspace();
+  workspace = saved.data;
+  showStorageMessage(saved.message);
+  renderWorkspace();
+  goToView(workspace ? "dashboard" : "setup");
+});
+
+for (const button of document.querySelectorAll("[data-add-subject]")) {
+  button.addEventListener("click", () => editSubject(button.dataset.addSubject));
+}
+for (const button of document.querySelectorAll("[data-bulk-subject]")) {
+  button.addEventListener("click", () => bulkSubjects(button.dataset.bulkSubject));
+}
+
+window.addEventListener("hashchange", () => {
+  if (editor.open) editor.close();
+  document.querySelector("#settings-status").textContent = "";
+  showView(true);
+});
+window.addEventListener("storage", (event) => {
+  if (demoMode || (event.key !== storageKey && event.key !== null)) return;
+  if (editor.open) editor.close();
+  saved = loadWorkspace();
+  workspace = saved.data;
+  showStorageMessage(saved.message);
+  renderWorkspace();
+  showView();
+});
 document.querySelector(".skip-link").addEventListener("click", (event) => {
   event.preventDefault();
   document.querySelector("#main-content").focus();
 });
+
+showStorageMessage(saved.message);
+renderWorkspace();
+showView();
