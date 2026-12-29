@@ -119,6 +119,7 @@ function isValidWorkspace(data) {
       }
     }
   }
+  if (data.studyPreferences !== undefined && !validStudyPreferences(data.studyPreferences)) return false;
   if (data.studyPlan !== undefined && !validStudyPlan(data.studyPlan)) return false;
   if (data.preparation !== undefined && !validPreparation(data.preparation)) return false;
   if (data.papers !== undefined) {

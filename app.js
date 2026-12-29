@@ -187,6 +187,7 @@ function renderTopic(topic, subject, unit, context) {
   checkbox.addEventListener("change", () => {
     // The editor and both exam panels use the same topic object.
     topic.complete = checkbox.checked;
+    refreshRoadmap(workspace.studyPlan, subject.id);
     saveWorkspace(topic.complete ? "Topic marked complete." : "Topic marked pending.", checkbox.id);
   });
 

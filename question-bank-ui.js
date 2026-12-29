@@ -130,6 +130,7 @@ function bankRow(group, groups, section) {
     const expanded = details.open;
     record.status = value;
     storePreparation(workspace, record);
+    refreshRoadmap(workspace.studyPlan, bankSubject.value, bankExam.value);
     refreshBank("Preparation updated.", focus);
     const updated = document.getElementById(focus);
     if (expanded && updated) updated.closest("article").querySelector("details").open = true;

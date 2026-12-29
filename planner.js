@@ -17,12 +17,13 @@ function validPattern(p) {
 }
 
 function validPlanSettings(s) {
-  return isObject(s) && ["scheduled", "last"].includes(s.mode) && planLimit(s.days, 365) &&
+  return isObject(s) && (s.strategy === undefined || (typeof s.strategy === "string" && Object.hasOwn(studyStrategies, s.strategy))) &&
+    ["scheduled", "last"].includes(s.mode) && planLimit(s.days, 365) &&
     (s.mode !== "last" || s.days === 1) && planLimit(s.minutes, 1440) &&
     ["quick", "standard", "deep"].includes(s.depth) && typeof s.cover === "boolean" &&
     exams.some(e => e.key === s.examKey) && Array.isArray(s.choices) && s.choices.length > 0 &&
     s.choices.every(c => isObject(c) && hasText(c.id) && isValidDate(c.assumed) &&
-      (c.pattern === null || validPattern(c.pattern))) && new Set(s.choices.map(c => c.id)).size === s.choices.length;
+      (c.edges === undefined || validStudyEdges(c.edges)) && (c.pattern === null || validPattern(c.pattern))) && new Set(s.choices.map(c => c.id)).size === s.choices.length;
 }
 
 function validStudyPlan(plan) {
@@ -38,8 +39,12 @@ function validStudyPlan(plan) {
   const totals = new Map();
   const ids = new Set();
   for (const t of plan.tasks) {
-    if (!validTask(t) || ids.has(t.id)) return false;
-    ids.add(t.id);
+    if (!validTask(t)) return false;
+    // A reopened source can have completed sessions but only one unfinished step.
+    if (!t.done || !plan.settings.strategy) {
+      if (ids.has(t.id)) return false;
+      ids.add(t.id);
+    }
     if (!t.date) continue;
     if (t.date < plan.start || Date.parse(t.date) >= Date.parse(plan.start) + plan.settings.days * millisecondsPerDay) return false;
     const used = (totals.get(t.date) || 0) + t.minutes;
@@ -56,7 +61,10 @@ function studySources(data, settings) {
   for (const choice of settings.choices) {
     const subject = data.subjects.find(s => s.id === choice.id);
     if (!subject) continue;
-    const date = subject.exams[exam.key].paperDate || choice.assumed;
+    const date = studyDeadline(data, settings, subject, choice);
+    if (settings.strategy && !subject.exams[exam.key].paperDate && !choice.assumed)
+      warnings.push(subject.name + (date ? " uses the exam start date until a paper date is saved." :
+        " has no date. Using the available study window."));
     deadlines.set(subject.id, date);
     const scope = getExamUnits(subject, exam);
     const pattern = choice.pattern;
@@ -96,7 +104,8 @@ function studySources(data, settings) {
     if (!scope.length) warnings.push(subject.name + " has no included units.");
     if (date && date < planDate()) warnings.push(subject.name + " has a past exam date.");
   }
-  return { sources, units, warnings, deadlines };
+  const order = settings.strategy && connectStudySteps(sources, settings, warnings);
+  return { sources, units, warnings, deadlines, order };
 }
 
 function studyEstimate(source, settings) {
@@ -118,6 +127,7 @@ function studyPriority(source, day, last) {
 }
 
 function studyReason(s) {
+  if (s.strategy) return roadmapReason(s);
   const reasons = s.topic ? [s.observed ? "Incomplete topic" : "Syllabus gap · no linked PYQ"] :
     [s.status === "Prepared" ? "Quick recall" : s.status, quantity(s.group.appearances, "paper"),
       s.marks && quantity(s.marks, "mark"), s.target && "Fits pattern"];
@@ -137,6 +147,7 @@ function studyFinished(task, source) {
 function completeStudyTask(data, task, source) {
   if (!task.date || task.date > planDate() || !source || task.done || source.subjectId !== task.subjectId ||
       (source.date && task.date > source.date)) return false;
+  if (source.requires?.length) return false;
   if (source.topic) source.topic.complete = true;
   else storePreparation(data, { ...source.group.preparation, status: "Prepared" });
   task.done = true;
@@ -155,7 +166,9 @@ function dayMinutes(tasks, date) {
 // Reserve edited tasks before filling free time. Unplaced edits remain visible off the clock.
 function makeStudyPlan(data, settings, previous = null) {
   if (!validPlanSettings(settings)) throw Error("Check your time, subjects and exam pattern.");
-  const { sources, units, warnings } = studySources(data, settings);
+  const strategy = settings.strategy;
+  if (strategy) settings = { ...settings, days: studyWindow(data, settings) };
+  const { sources, units, warnings, order } = studySources(data, settings);
   const dates = Array.from({ length: settings.days }, (_, i) => planDate(i));
   const tasks = [], history = [...(previous?.history || [])], omitted = [...(previous?.omitted || [])];
   const remaining = new Set(sources.values());
@@ -171,8 +184,14 @@ function makeStudyPlan(data, settings, previous = null) {
   for (const task of previous?.tasks || []) {
     const s = currentStudySource(sources, task);
     if (studyFinished(task, s)) {
-      if (task.date < dates[0] || task.date > dates.at(-1)) history.push({ ...task, done: true });
-      else allocate({ ...task, done: true }, s);
+      if (strategy && !task.done && task.date > dates[0]) {
+        // A future step prepared elsewhere frees its slot. It wasn't a study session.
+        remaining.delete(s);
+      } else if (task.date < dates[0] || task.date > dates.at(-1)) history.push({ ...task, done: true });
+      else {
+        const reopened = strategy && task.done && s && s.status !== "Prepared";
+        allocate({ ...task, done: true }, reopened ? null : s);
+      }
     }
   }
   if ([...used.values()].some(total => total > settings.minutes))
@@ -180,9 +199,18 @@ function makeStudyPlan(data, settings, previous = null) {
   const fits = (day, s, minutes) => dates.includes(day) && s && (!s.date || day <= s.date) &&
     (used.get(day) || 0) + minutes <= settings.minutes;
   const waiting = [];
+  const edits = new Map();
   for (const task of previous?.tasks || []) {
     const s = currentStudySource(sources, task);
     if (!task.pinned || studyFinished(task, s)) continue;
+    if (strategy && s && !remaining.has(s)) {
+      allocate({ ...task, date: null }, null);
+      continue;
+    }
+    if (strategy && s) {
+      edits.set(s, task);
+      continue;
+    }
     if (fits(task.date, s, task.minutes)) allocate({ ...task }, s);
     else waiting.push(task);
   }
@@ -191,34 +219,43 @@ function makeStudyPlan(data, settings, previous = null) {
     const date = dates.find(day => fits(day, s, task.minutes)) || null;
     allocate({ ...task, date }, s);
   }
-  const last = settings.mode === "last";
-  const candidates = [...remaining].filter(s => s.status !== "Prepared" || (last && s.group));
-  const estimates = new Map(candidates.map(s => [s, studyEstimate(s, settings)]));
+  const last = strategy ? strategy === "revise" : settings.mode === "last";
+  const candidates = [...remaining].filter(s => s.status !== "Prepared" || (last && s.group) || edits.has(s));
+  const estimates = new Map(candidates.map(s => [s, edits.get(s)?.minutes ?? studyEstimate(s, settings)]));
   const balance = settings.cover || settings.choices.some(c => c.pattern);
   const pool = new Set(candidates);
+  const scheduled = new Set();
+  const ready = s => !strategy || s.requires.every(prior => scheduled.has(prior));
+  const manualOrder = new Map([...edits.keys()].map((s, index) => [s, index]));
   for (const day of dates) {
     if (!pool.size) break;
     let free = settings.minutes - (used.get(day) || 0);
     if (!free) continue;
-    const ranked = [...pool].filter(s => estimates.get(s) <= free && (!s.date || s.date >= day));
-    const scores = new Map(ranked.map(s => [s, studyPriority(s, day, last)]));
-    ranked.sort((a, b) => scores.get(b) - scores.get(a));
+    const ranked = [...pool].filter(s => {
+      const requested = edits.get(s)?.date;
+      return estimates.get(s) <= free && (!s.date || s.date >= day) &&
+        (!requested || requested <= day || requested > dates.at(-1) || (s.date && requested > s.date));
+    });
+    const scores = strategy ? roadmapScores(order, day, strategy) :
+      new Map(ranked.map(s => [s, studyPriority(s, day, last)]));
+    ranked.sort((a, b) => (manualOrder.get(a) ?? Infinity) - (manualOrder.get(b) ?? Infinity) ||
+      (scores.get(b) || 0) - (scores.get(a) || 0));
     // Keep the best fitting option for each unit. Balance minutes relative to confirmed marks.
     while (free > 0) {
       const options = new Map();
       for (const s of ranked) {
-        if (!pool.has(s) || estimates.get(s) > free || options.has(s.unitId)) continue;
+        if (!pool.has(s) || !ready(s) || estimates.get(s) > free || options.has(s.unitId)) continue;
         options.set(s.unitId, s);
         if (!balance) break;
       }
       if (!options.size) break;
-      const load = s => s.unitId ? (spent.get(s.unitId) || 0) / units.get(s.unitId).weight : Infinity;
+      const load = s => edits.has(s) ? -1 : s.unitId ? (spent.get(s.unitId) || 0) / units.get(s.unitId).weight : Infinity;
       let next = [...options.values()].sort((a, b) => load(a) - load(b))[0];
       // On the final day, reserve the cheapest viable task in each untouched unit.
       if (balance && day === dates.at(-1) && load(next) === 0) {
         const cheapest = new Map();
         for (const s of ranked) {
-          if (!pool.has(s) || load(s) !== 0 || estimates.get(s) > free) continue;
+          if (!pool.has(s) || !ready(s) || load(s) !== 0 || estimates.get(s) > free) continue;
           const old = cheapest.get(s.unitId);
           if (!old || estimates.get(s) < estimates.get(old)) cheapest.set(s.unitId, s);
         }
@@ -227,12 +264,18 @@ function makeStudyPlan(data, settings, previous = null) {
         if (estimates.get(next) + reserve > free) next = cheapest.get(next.unitId);
       }
       const minutes = estimates.get(next);
-      allocate(studyTask(next, day, minutes), next);
+      const task = studyTask(next, day, minutes);
+      task.pinned = edits.has(next);
+      allocate(task, next);
+      scheduled.add(next);
       free -= minutes;
       pool.delete(next);
     }
   }
-  if (pool.size) warnings.push("Insufficient time before deadlines for " + quantity(pool.size, "more task") + ".");
+  for (const [s, task] of edits) {
+    if (pool.has(s)) allocate({ ...task, date: null }, s);
+  }
+  if (pool.size) warnings.push((strategy ? "Time or prerequisites prevent scheduling " : "Insufficient time before deadlines for ") + quantity(pool.size, "more task") + ".");
   if (tasks.some(t => !t.date)) warnings.push("Some edits could not fit. Check unscheduled tasks.");
   if (balance) {
     const gaps = [...units].filter(([id]) => !spent.has(id)).map(([, u]) => u.label);

@@ -2,7 +2,7 @@
 
 ## Version and status
 
-**v0.5.4 · Stage D complete.** Stop for student review before Stage E. Use `git log -2 --oneline` on local `master` for the Stage D checkpoint and its parent `65a8c66` (Stage C). Earlier checkpoints include Stage B `f54e964`, Stage A `207667e` and Stage 0 `b11bec3`. No publishing is authorised. Stage D used synthetic data and disposable profiles.
+**v0.5.4.1 · Stage D roadmap revision complete.** Stop for student review before Stage E. Use `git log -2 --oneline` on local `master` for this checkpoint and its parent `66046a3` (v0.5.4). Earlier checkpoints include Stage C `65a8c66`, Stage B `f54e964`, Stage A `207667e` and Stage 0 `b11bec3`. No publishing is authorised.
 
 The workspace remains schema 1. Existing saved links stay unchanged on load. Use **Manage Question Papers → Reanalyse paper** to recalculate automatic links. The matcher preserves manual decisions, including rejected links.
 
@@ -14,6 +14,7 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 | --- | --- |
 | [index.html](./index.html) | App shell, navigation, views, forms, dialogs, and script order. |
 | [styles.css](./styles.css) | Shared styles, typography, and responsive layout. |
+| [roadmap.js](./roadmap.js) | Study windows, strategy weights, prerequisite graph and pattern preset. |
 | [planner.js](./planner.js) | Data validation, source lookup, estimates, scoring, allocation and edits. |
 | [planner-ui.js](./planner-ui.js) | Smart Study Mode and dashboard controls with [planner.css](./planner.css). |
 | [app.js](./app.js) | Workspace lifecycle, save and restore, hash routing, settings, rendering, and browser storage events. |
@@ -52,7 +53,7 @@ The key is `preptrack.workspace`. It stores one JSON object with **schema versio
 
 | Record | Saved fields |
 | --- | --- |
-| Workspace | `version`, `student`, `exams`, `subjects`, optional `papers` and `preparation` arrays, and optional `studyPlan`. |
+| Workspace | `version`, `student`, `exams`, `subjects`, optional `papers` and `preparation` arrays, and optional `studyPlan` and `studyPreferences`. |
 | Study plan | `start`, `settings` (mode, days, minutes, exam key, depth, coverage and subject choices with assumptions and patterns), `tasks`, `omitted` IDs, `warnings` and completed `history`. |
 | Preparation | `questionIds`, `manual`, `status`, `notes`, `outline`, nullable positive integer `minutes`, `subjectName`, `examKey`, `title`. Each question ID can belong to at most one record. |
 | Student | `name`, `programme`, `semester`, `academicSession`. |
@@ -84,7 +85,21 @@ The app validates JSON before loading or restoring it and prunes references to m
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
 
-## Stage D verification and handoff
+## v0.5.4.1 learning roadmap
+
+Stage D revision complete. Existing v0.5.4 plans keep their original behaviour until recalculated through Study settings. Optional `settings.strategy` selects learn, score or revise. Optional `choices[].edges` holds pairs of topic IDs named `before` and `after`. A small `studyPreferences` array remembers accepted links and patterns by subject and exam for future plans. The active plan keeps its settings snapshot. Neither old workspaces nor syllabus records require migration.
+
+1. `studyDeadline` prefers the saved paper date, then the assumed date, then the upcoming semester exam start. `studyWindow` counts from local today through the latest selected deadline, with a 365-day maximum. No dates means today. One session always uses today.
+2. `suggestedSteps` checks two small lists of exact DBMS and stack topic names. Ambiguous or missing matches break the suggestion chain. Only accepted suggestions and manual links become topic prerequisites. Links are limited to the selected exam scope. Check saved scope changes and missing sources.
+3. A directed edge A → B means A should come first. `learningOrder` counts incoming edges and visits topics with zero prerequisites first. Visiting A removes one outstanding requirement from B. If some nodes cannot be visited, the graph contains a cycle. This is Kahn's topological sort. Cycles are rejected by the editor and workspace validation.
+4. `connectStudySteps` connects incomplete topics to dependent topics and linked bank questions. Live source objects reference each other in memory. Never serialise these objects. Only IDs, settings and task snapshots go into storage. `roadmapScores` uses the existing urgency and bank scores. For scoring and revision, it passes a goal's priority backwards to prerequisites. Learning favours syllabus order and fundamentals. Revision boosts weak, prepared and in-progress questions.
+5. `makeStudyPlan` still handles time, deadlines and coverage. It only schedules a dependent step after its prerequisites have slots. The checkbox stays locked until those topics are actually complete. Duration edits survive replanning. Manual dates and order are preferences subject to dependencies and time. A reopened item can have multiple finished sessions and just one unfinished step. Existing completion minutes remain reserved. `refreshRoadmap` runs after planner completion, syllabus toggles and bank status changes. Recalculate explicitly after syllabus edits, scope changes or paper imports.
+
+Verification used synthetic data. Node passed all 78 baseline and 10 new tests, including reversed syllabus order, ambiguous suggestions, circular links, strategies, automatic deadlines, reopening, budget enforcement and saved patterns. Disposable Edge at 1366 × 768 followed Functional Dependencies → Candidate Keys → Normal Forms → BCNF → linked practice. Verified cycle rejection, direct links, completion in both original views, prerequisite locks and an edited 11-minute estimate. At 375 × 768 checked the End-Sem preset, 30-minute recall, history, width, reload and downloaded backup restore on another loopback origin. No physical phone or real exam workspace was tested.
+
+The earlier v0.5.4 benchmark below predates graph scheduling. The new implementation still uses a greedy schedule. It cannot guarantee optimal coverage, validate the educational correctness of a link, or infer missing prerequisites. Incorrect automatic question links can introduce unnecessary study steps. Review links in Previous Papers. Stage E remains pending approval.
+
+## Original v0.5.4 Stage D verification and handoff
 
 **v0.5.4** adds the `#study` view and today's dashboard card. Both render on navigation through `showView`. The planner uses the existing plain scripts, workspace save path and bank grouping. No dependencies, requests, migrations or separate storage keys were added. See the [student guide](./README.md#smart-study-mode) for controls and examples.
 

@@ -89,3 +89,27 @@
     grid-column: 1 / -1;
   }
 }
+
+.study-task .choice {
+  min-height: 2rem;
+  margin-block: .2rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.study-task .choice input {
+  margin-top: .2rem;
+}
+
+.study-completed .choice {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.study-task .link-button {
+  min-height: 2rem;
+}
+
+.study-task:first-of-type:not(.study-completed) {
+  border-top: 2px solid var(--green);
+}
