@@ -3,6 +3,7 @@
 const importDialog = document.querySelector("#syllabus-import");
 const importFiles = document.querySelector("#syllabus-files");
 const importStatus = document.querySelector("#import-status");
+const importControls = document.querySelector("#syllabus-import .import-controls");
 const importReview = document.querySelector("#import-review");
 const importError = document.querySelector("#import-error");
 const importDrafts = document.querySelector("#import-drafts");
@@ -218,6 +219,9 @@ function showPreview(sources, errors = []) {
   unassignedLines.value = unassigned.join("\n");
   sourcePane.textContent = sources.flatMap((source) => source.pages.map((page) =>
     `${source.name} · page ${page.number}\n${page.text || "(No selectable text)"}`)).join("\n\n");
+  importControls.querySelector("summary").hidden = false;
+  importControls.open = false;
+  importDialog.scrollTop = 0;
   importReview.hidden = false;
   showImportError("");
   renderImportDrafts();
@@ -237,6 +241,8 @@ async function readImportFiles(files) {
 
 function openImport(location) {
   importLocation = location;
+  importControls.open = true;
+  importControls.querySelector("summary").hidden = true;
   importFiles.value = "";
   textInput.value = "";
   importStatus.textContent = "";

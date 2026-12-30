@@ -61,10 +61,15 @@ function renderBank(reset = false) {
     cell.append(element("span", label), element("strong", value));
     summary.append(cell);
   }
+  const bar = element("progress");
+  bar.max = 100;
+  bar.value = totals.percent;
+  bar.setAttribute("aria-label", "Question preparation");
+  summary.append(bar);
   const sample = document.querySelector("#bank-sample");
   sample.textContent = !bank.papers.length ? "" : bank.papers.length === 1
     ? "Only one paper. There is not enough evidence of repetition across exams."
-    : "↑ counts distinct papers. Pending includes questions that need revision.";
+    : "Paper counts show past appearances. Pending includes revision.";
   document.querySelector("#bank-count").textContent = groups.length
     ? `Showing ${visible.length} of ${groups.length} questions · Totals cover the whole exam` : "";
   bankResults.replaceChildren();
@@ -128,6 +133,7 @@ function bankRow(group, groups, section) {
   check.setAttribute("aria-label", "Mark prepared: " + record.title);
   const status = element("select");
   status.id = key + "-status";
+  status.dataset.status = record.status;
   status.setAttribute("aria-label", "Preparation status for " + record.title);
   bankOptions(status, preparationStatuses.map(s => [s, s]), record.status);
   function setStatus(value, focus) {
@@ -136,7 +142,7 @@ function bankRow(group, groups, section) {
     storePreparation(workspace, record);
     refreshBank("Preparation updated.", focus);
     const updated = document.getElementById(focus);
-    if (expanded && updated) updated.closest("article").querySelector("details").open = true;
+    if (expanded && updated?.closest("article")) updated.closest("article").querySelector("details").open = true;
   }
   check.addEventListener("change", () => setStatus(check.checked ? "Prepared" : "Not Started", check.id));
   status.addEventListener("change", () => setStatus(status.value, status.id));
@@ -148,8 +154,8 @@ function bankRow(group, groups, section) {
   if (!group.scope) meta.push("Outside exam scope");
   if (group.long) meta.push("Long answer");
   else if (group.entries[0].kind === "mcq") meta.push("MCQ");
-  text.append(element("h3", "#" + group.rank + "  " + record.title), element("p", meta.join(" · "), "field-hint"));
-  const frequency = element("strong", "↑" + group.appearances, "bank-frequency");
+  text.append(element("h3", record.title), element("p", ["#" + group.rank, ...meta].join(" · "), "field-hint"));
+  const frequency = element("strong", quantity(group.appearances, "paper"), "bank-frequency");
   frequency.title = quantity(group.appearances, "distinct paper");
   frequency.setAttribute("aria-label", frequency.title);
   header.append(check, text, frequency, status);

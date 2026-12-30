@@ -86,6 +86,10 @@ The app validates JSON before loading or restoring it and prunes references to m
 - Browser storage can fail or be cleared. Keep a JSON backup when moving profiles or origins. Separate tabs use browser storage notifications rather than an edit-merge workflow.
 - The Node suite covers logic with synthetic fixtures. It does not exercise the DOM, real PDF files, storage quotas or accessibility. Browser checks remain separate.
 
+## Redesigned views
+
+Built on shell checkpoint 526dbb9. The dashboard in overview.js derives the next paper, current study session, preparation measures and actionable links from workspace records. views.css brings the exam, subject, analysis, preparation and document screens together. Review lists start short, with further rows available on request. Import controls collapse once there is an editable draft. Reopen them to change the source. The confirmation action stays visible on taller screens.
+
 ## Design system and shell
 
 Stage E checkpoint 065e136. design.css extends shared tokens and responsive controls. Sidebar routes and keyboard focus are preserved, with original inline SVG icons and a mobile disclosure menu at 50rem. Checked the shell in isolated Edge at 1366 and 375 pixels. The page-specific redesign follows separately.

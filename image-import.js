@@ -181,7 +181,7 @@ async function runScans(single) {
     const percent = Math.min(100, Math.round(value * 100));
     const heading = session.paper ? "Extracting question paper..." : "Extracting syllabus...";
     status.textContent = heading + " Processing page " + (index + 1) + " of " + total +
-      (value ? " · Extracting text — " + percent + "%" : " · Preparing local OCR");
+      (value ? " · Extracting text — " + percent + "%" : " · Preparing to read pages");
     scanControl("progress").value = percent;
   };
   const reader = localReader(controller.signal, progress);

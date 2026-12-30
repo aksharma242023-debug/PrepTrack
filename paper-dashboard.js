@@ -1,6 +1,6 @@
 "use strict";
 
-const paperBoardLimit = 6;
+const paperBoardLimit = 5;
 // These controls belong to the current view, not to the saved workspace.
 let paperBoardState = null;
 
@@ -128,7 +128,8 @@ function boardCell(content, className = "") {
 
 function boardCounter(prefix, value, unit) {
   const counter = element("span", "", "paper-board-counter");
-  const mark = element("span", `${prefix}${value}`);
+  const mark = element("span", String(value));
+  counter.title = quantity(value, unit);
   mark.setAttribute("aria-hidden", "true");
   counter.append(mark, element("span", quantity(value, unit), "visually-hidden"));
   return counter;
@@ -321,7 +322,7 @@ function buildPaperDashboard(stats, subject, examKey, openSections) {
 
   const board = element("div", "", "paper-board-grid");
   const topicsPanel = makeBoardPanel({
-    id: "topics", title: "PYQ Topics", hint: "× questions · ↑ distinct papers",
+    id: "topics", title: "PYQ Topics", hint: "Qs = questions · Papers = distinct exams",
     columns: [["Topic"], ["Year", "paper-board-year"], ["Qs", "paper-board-number"], ["Papers", "paper-board-number"]],
     makeRow: (result) => observedBoardRow(result, subject, examKey),
   }, state);
@@ -331,7 +332,7 @@ function buildPaperDashboard(stats, subject, examKey, openSections) {
     makeRow: (result) => rankedBoardRow(result, subject, examKey),
   }, state);
   const unobservedPanel = makeBoardPanel({
-    id: "unobserved", title: "Not Yet Observed", hint: "Not a reason to skip studying.",
+    id: "unobserved", title: "Not Yet Observed", hint: "Still part of the syllabus.",
     columns: [["Topic"]], groupByUnit: true,
     makeRow: (result) => {
       const row = element("tr");

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A semester-based exam preparation dashboard for university students.">
+  <meta name="theme-color" content="#223e33">
   <title>PrepTrack</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="paper-dashboard.css">
@@ -31,6 +32,8 @@
   <link rel="stylesheet" href="print.css">
   <script src="print.js" defer></script>
   <link rel="stylesheet" href="design.css">
+  <link rel="stylesheet" href="views.css">
+  <script src="overview.js" defer></script>
   <script src="app.js" defer></script>
   <script src="image-import.js" defer></script>
 </head>
@@ -52,7 +55,7 @@
       <a href="#study"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 5h9a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h9m0 0a3 3 0 1 1 6 0 3 3 0 1 1-6 0"/></svg>Study Plan</a>
       <a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Settings</a>
     </nav>
-    <p class="version">Version 0.5.5</p>
+    <p class="version">Version 0.6</p>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -74,6 +77,10 @@
         <h1 id="setup-title" tabindex="-1">Set up your semester</h1>
         <p>Enter your academic details to get started. You can add subjects and exam dates later.</p>
       </header>
+      <div class="section-actions transfer-actions">
+        <button class="link-button" id="restore-workspace" type="button">Restore workspace backup</button>
+        <input id="workspace-file" type="file" accept=".json,application/json" hidden>
+      </div>
       <form id="setup-form" class="surface form-panel">
         <div class="academic-fields"></div>
         <fieldset>
@@ -97,10 +104,6 @@
           <button class="button" id="open-demo" type="button">Explore demo</button>
         </div>
       </form>
-      <div class="section-actions transfer-actions">
-        <button class="link-button" id="restore-workspace" type="button">Restore workspace backup</button>
-        <input id="workspace-file" type="file" accept=".json,application/json" hidden>
-      </div>
     </section>
 
     <section id="dashboard" aria-labelledby="dashboard-title" hidden>
@@ -108,42 +111,41 @@
         <h1 id="dashboard-title" tabindex="-1">Semester overview</h1>
         <p id="dashboard-session"></p>
       </header>
-      <p class="notice" id="syllabus-warning" hidden></p>
-
-      <section class="content-section surface study-card" aria-labelledby="today-title">
-        <div class="section-heading">
-          <h2 id="today-title">Today's Study Plan</h2>
-          <a class="text-link" href="#study">Smart Study Mode →</a>
-        </div>
-        <div id="today-study"></div>
-      </section>
-
-      <section class="content-section" aria-labelledby="exams-title">
-        <h2 id="exams-title">Exams</h2>
-        <div class="exam-grid">
-          <article class="surface exam-card" id="mid-sem-summary">
-            <h3>Mid-Sem</h3>
-            <div class="exam-stats"></div>
-            <a class="text-link" href="#mid-sem">View Mid-Sem <span aria-hidden="true">&rarr;</span></a>
-          </article>
-          <article class="surface exam-card" id="end-sem-summary">
-            <h3>End-Sem</h3>
-            <div class="exam-stats"></div>
-            <a class="text-link" href="#end-sem">View End-Sem <span aria-hidden="true">&rarr;</span></a>
-          </article>
-        </div>
-      </section>
-
-      <section class="content-section" aria-labelledby="upcoming-title">
-        <h2 id="upcoming-title">Upcoming examinations</h2>
-        <div id="upcoming"></div>
-      </section>
-
+      <div class="command-grid">
+        <section class="next-exam" aria-label="Next examination">
+          <svg viewBox="0 0 320 240" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+            <g id="contours" fill="none" stroke="currentColor"></g>
+          </svg>
+          <div id="exam-focus"></div>
+        </section>
+        <section class="surface today-card" aria-labelledby="today-title">
+          <div class="section-heading">
+            <h2 id="today-title">Today's study plan</h2>
+            <a class="text-link" href="#study">Study plan →</a>
+          </div>
+          <div id="today-study"></div>
+        </section>
+      </div>
+      <div id="attention"></div>
+      <div class="overview-grid">
+        <section aria-labelledby="preparation-title">
+          <h2 id="preparation-title">Preparation</h2>
+          <div class="surface" id="readiness"></div>
+        </section>
+        <section aria-labelledby="upcoming-title">
+          <div class="section-heading">
+            <h2 id="upcoming-title">Exam schedule</h2>
+            <a href="#settings" class="text-link">Edit dates</a>
+          </div>
+          <div id="upcoming"></div>
+        </section>
+      </div>
       <section class="content-section" aria-labelledby="overview-subjects-title">
         <div class="section-heading">
-          <h2 id="overview-subjects-title">Subjects</h2>
-          <a class="text-link" href="#subjects">View subjects <span aria-hidden="true">&rarr;</span></a>
+          <h2 id="overview-subjects-title">Your subjects</h2>
+          <a class="text-link" href="#subjects">Manage subjects →</a>
         </div>
+        <p class="notice" id="syllabus-warning" hidden></p>
         <div id="dashboard-subjects"></div>
       </section>
     </section>
@@ -151,7 +153,7 @@
     <section id="mid-sem" aria-labelledby="mid-sem-title" hidden>
       <header class="view-heading">
         <h1 id="mid-sem-title" tabindex="-1">Mid-Sem</h1>
-        <p>Theory progress counts topics in the included units. Practical papers don’t contribute.</p>
+        <p>Track theory topics in scope. Open a subject to edit its paper date and units.</p>
       </header>
       <div class="surface exam-panel exam-stats"></div>
       <section class="content-section" aria-labelledby="mid-sem-syllabus-title">
@@ -163,7 +165,7 @@
     <section id="end-sem" aria-labelledby="end-sem-title" hidden>
       <header class="view-heading">
         <h1 id="end-sem-title" tabindex="-1">End-Sem</h1>
-        <p>Theory progress counts topics in the included units. Practical papers don’t contribute.</p>
+        <p>Track theory topics in scope. Open a subject to edit its paper date and units.</p>
       </header>
       <div class="surface exam-panel exam-stats"></div>
       <section class="content-section" aria-labelledby="end-sem-syllabus-title">
@@ -203,7 +205,7 @@
     <section id="study" aria-labelledby="study-title" hidden>
       <header class="view-heading">
         <h1 id="study-title" tabindex="-1">Smart Study Mode</h1>
-        <p>Learn concepts, practise related questions and revisit weak areas in order.</p>
+        <p>Plan a study session or work towards your next exam.</p>
       </header>
       <details id="study-settings" class="surface study-card">
         <summary>Study settings</summary>
@@ -252,7 +254,6 @@
     <section id="must-do" aria-labelledby="bank-title" hidden>
       <header class="view-heading">
         <h1 id="bank-title" tabindex="-1">Must-Do Questions</h1>
-        <p>Prepare from your previous papers. Past appearances don’t predict future exams.</p>
       </header>
       <div class="bank-toolbar">
         <label class="field">Subject<select id="bank-subject"></select></label>
@@ -260,7 +261,7 @@
           <option value="endSem">End-Sem</option>
           <option value="midSem">Mid-Sem</option>
         </select></label>
-        <label class="field">View<select id="bank-mode">
+        <label class="field">Group by<select id="bank-mode">
           <option value="priority">Priority-wise</option>
           <option value="unit">Unit-wise</option>
         </select></label>
@@ -300,7 +301,7 @@
             <option value="midSem">Mid-Sem</option>
             <option value="endSem">End-Sem</option>
           </select>
-          <button class="button" id="add-paper" type="button">Add papers</button>
+          <button class="button primary" id="add-paper" type="button">Add papers</button>
         </div>
         <div id="paper-analysis" class="content-section"></div>
         <details id="paper-library" class="surface paper-details"></details>
@@ -346,11 +347,12 @@
 
   <dialog id="paper-editor" aria-labelledby="paper-editor-title">
     <div class="import-heading">
-      <h2 id="paper-editor-title">Review previous papers</h2>
+      <h2 id="paper-editor-title">Import and review papers</h2>
       <button class="button" id="close-paper-editor" type="button">Close</button>
     </div>
-    <div id="paper-inputs">
-      <label class="field">Question paper PDFs or photographs
+    <details id="paper-inputs" open>
+      <summary hidden>Add another paper</summary>
+      <label class="field">Choose PDFs or page photos
         <input type="file" id="paper-files" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
       </label>
       <button class="link-button" id="paper-camera" type="button">Take a photo</button>
@@ -361,7 +363,7 @@
       </details>
       <button class="link-button" id="new-manual-paper" type="button">Add a paper manually</button>
       <p class="field-hint">Select all photos of one paper together. Each PDF is a separate paper. English text recognition runs on this device.</p>
-    </div>
+    </details>
     <p id="paper-input-status" role="status"></p>
     <ul id="paper-input-warnings" hidden></ul>
     <div id="paper-draft-controls" class="row-actions" hidden>
@@ -397,7 +399,8 @@
       <button class="button" id="close-import" type="button">Close</button>
     </div>
     <p class="field-hint">Choose PDFs or photos. Photos form one document. Check scanned tables carefully after text recognition.</p>
-    <div class="import-controls">
+    <details class="import-controls" open>
+      <summary hidden>Choose another document or edit pasted text</summary>
       <label class="field">Syllabus PDFs or photographs
         <input id="syllabus-files" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
       </label>
@@ -410,7 +413,7 @@
         <p id="text-import-hint" class="field-hint">Use “Subject: Name | Code”, then a unit heading and one topic per line. You can copy text from the source pane.</p>
         <button class="button" id="parse-text" type="button">Preview text</button>
       </details>
-    </div>
+    </details>
     <p id="import-status" role="status"></p>
     <div id="import-review" class="import-review" hidden>
       <p id="import-summary"></p>
@@ -460,17 +463,17 @@
         <button type="button" class="button" id="scan-add">Add another page</button>
         <button type="button" class="link-button" id="scan-camera">Take a photo</button>
         <input type="file" id="scan-files" accept="image/jpeg,image/png,image/webp" multiple hidden>
-        <button class="link-button" id="scan-back">Move earlier</button>
-        <button class="link-button" id="scan-next">Move later</button>
+        <button class="link-button" id="scan-back">← Move earlier</button>
+        <button class="link-button" id="scan-next">Move later →</button>
         <button class="link-button danger" id="scan-remove">Remove page</button>
       </div>
       <div class="scan-pair">
         <div id="scan-image">
           <div id="scan-preview"></div>
           <div class="row-actions">
-            <button class="link-button" id="scan-left">Rotate left</button>
-            <button class="link-button" id="scan-right">Rotate right</button>
-            <button class="link-button" id="scan-split">Split left / right</button>
+            <button class="link-button" id="scan-left">↶ Rotate left</button>
+            <button class="link-button" id="scan-right">↷ Rotate right</button>
+            <button class="link-button" id="scan-split">Split into two pages</button>
           </div>
           <details>
             <summary>Crop edges</summary>
@@ -479,8 +482,11 @@
             <button class="link-button" id="scan-trim">Apply crop</button>
             <button class="link-button" id="scan-reset">Reset crop</button>
           </details>
-          <label class="choice"><input id="scan-enhance" type="checkbox">Enhance contrast for OCR</label>
-          <button class="link-button" id="scan-compare">Show original</button>
+          <details class="scan-options">
+            <summary>Image adjustments</summary>
+            <label class="choice"><input id="scan-enhance" type="checkbox">Improve text contrast</label>
+            <button class="link-button" id="scan-compare">Show original</button>
+          </details>
         </div>
         <div>
           <label class="field"><span id="scan-page-label"></span>
@@ -492,12 +498,14 @@
         </div>
       </div>
     </fieldset>
-    <p id="scan-status" role="status"></p>
-    <progress id="scan-progress" max="100" hidden aria-label="Extraction progress"></progress>
-    <div class="row-actions">
-      <button class="button primary" id="scan-read">Extract text</button>
-      <button class="button" id="scan-stop" hidden>Cancel</button>
-      <button class="button primary" id="scan-use" hidden>Review questions</button>
+    <div class="scan-actions">
+      <p id="scan-status" role="status"></p>
+      <progress id="scan-progress" max="100" hidden aria-label="Extraction progress"></progress>
+      <div class="row-actions">
+        <button class="button primary" id="scan-read">Extract text</button>
+        <button class="button" id="scan-stop" hidden>Cancel</button>
+        <button class="button primary" id="scan-use" hidden>Review questions</button>
+      </div>
     </div>
   </dialog>
 

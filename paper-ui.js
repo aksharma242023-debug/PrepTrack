@@ -181,13 +181,24 @@ function keepPaperSection(details, name, openSections) {
 
 function questionVerificationList(entries, optional) {
   const list = paperList();
-  for (const { question, paper, status } of entries) {
+  for (const { question, paper, status } of entries.slice(0, 5)) {
     const title = question.text.length > 110 ? `${question.text.slice(0, 110)}…` : question.text;
     const label = optional ? "Automatically matched" : status === "uncertain" ? "Uncertain" : "Unmatched";
     const key = `verify-${question.id}`;
     addPaperRow(list, title, `${paper.year} · ${questionLabel(question)} · ${label}`, [
       paperAction("Review match", key, () => openPaperEditor(paper, question.id, false, key), "link-button"),
     ]);
+  }
+  if (entries.length > 5) {
+    const more = action("Show next questions", () => {
+      const next = questionVerificationList(entries.slice(5), optional);
+      const initial = next.querySelector("button");
+      item.replaceWith(...next.children);
+      initial?.focus();
+    }, "link-button");
+    const item = element("li");
+    item.append(more);
+    list.append(item);
   }
   return list;
 }
@@ -263,8 +274,11 @@ function renderTopicPaperIndicators(subject, topic, context) {
     if (!stats.paperCount) continue;
     const result = stats.topics.get(topic.id);
     const indicator = element("span", "", "field-hint");
-    indicator.append(paperFrequencyButton(subject, key, result, stats.paperCount, context === "manage"),
-      ` · ${result.priority} · ${quantity(result.confirmedAppearances, "confirmed paper")}`);
+    const frequency = paperFrequencyButton(subject, key, result, stats.paperCount, context === "manage");
+    frequency.title = frequency.textContent + " · " + quantity(result.confirmedAppearances, "confirmed paper");
+    frequency.textContent = (context === "manage" ? examLabel(key) + " · " : "") +
+      result.appearances + "/" + quantity(stats.paperCount, "paper") + " · " + result.priority;
+    indicator.append(frequency);
     indicators.append(indicator);
   }
   return indicators;
@@ -351,7 +365,7 @@ function openPaperEditor(paper, questionId, replacing = false, returnKey = null)
   document.querySelector("#paper-paste").open = false;
   document.querySelector("#paper-inputs").hidden = !!paper && !replacing;
   paperFiles.multiple = true;
-  document.querySelector("#paper-editor-title").textContent = replacing ? "Replace previous paper" : "Review previous papers";
+  document.querySelector("#paper-editor-title").textContent = replacing ? "Replace previous paper" : "Import and review papers";
   paperSaveButton.textContent = replacing ? "Confirm replacement" : "Confirm and save papers";
   document.querySelector("#paper-match-filter").value = "all";
   paperWarnings.hidden = true;
@@ -679,6 +693,11 @@ function renderGroupedDraft(draft, card, open, openGroups) {
 }
 
 function renderPaperDrafts() {
+  const inputs = document.getElementById("paper-inputs");
+  const toggle = inputs.querySelector("summary");
+  toggle.textContent = replacementPaper ? "Choose a different replacement" : "Add another paper";
+  toggle.hidden = !paperDrafts.length;
+  inputs.open = !paperDrafts.length;
   const open = new Set([...paperDraftList.querySelectorAll(".question-editor[open]")].map((item) => item.id));
   const openGroups = new Set([...paperDraftList.querySelectorAll(".paper-question-group[open]")].map((item) => item.dataset.paperGroup));
   paperDraftList.replaceChildren();
