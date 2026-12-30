@@ -1,6 +1,6 @@
 # PrepTrack
 
-PrepTrack is a semester preparation website for university students. Version 0.5.5 builds personal learning roadmaps from your syllabus and previous papers. PrepTrack uses HTML, CSS and plain JavaScript with no accounts or backend. PDF.js and Tesseract.js run locally.
+PrepTrack is a semester preparation website for university students. Version 0.6 builds personal learning roadmaps from your syllabus and previous papers. PrepTrack uses HTML, CSS and plain JavaScript with no accounts or backend. PDF.js and Tesseract.js run locally.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ If you're moving from a file URL, `localhost`, or another port, use **Download w
 - **Subjects** has Theory and Practicals tabs. Add, edit, categorise, or delete subjects. Add, rename, or remove units and topics. New theory subjects get five editable units; practical subjects start without units. Tick a topic to mark it complete and untick it to mark it pending.
 - **Bulk entry:** Paste one item per line. Subject lists also accept `Subject name | Optional code`. Blank lines are ignored. You can enter initial subjects in setup or add subjects, units, and topics in bulk later.
 - **Mid-Sem and End-Sem:** Expand a subject to set its paper date or select included units. Default scope is the first three units for Mid-Sem and the first five for End-Sem. Changing an exam's date or scope doesn't modify your syllabus. A topic completed in one panel is complete anywhere that topic appears.
-- **Dashboard:** See overall exam countdowns and a single date-ordered list of upcoming exam starts and papers, including dates that are today. The exam panels also show each paper's countdown, including unannounced and passed dates.
+- **Dashboard** shows the next exam, today's session and separate preparation measures. Use **Continue studying** to open the next step, or follow a revision or matching link to the questions needing attention. Expand the schedule for dates beyond the next three.
 - **Settings:** Edit academic details and overall start dates. **Reset workspace** asks for confirmation before deleting all PrepTrack data stored for this workspace in the current browser context.
 
 ## Exam times and printable preparation
@@ -30,7 +30,7 @@ Use **Print questions** after filtering Must-Do or **Print roadmap** above your 
 
 **PYQ Analysis** shows what appeared in past papers. **Must-Do Questions** helps you choose questions to prepare. **Smart Study Mode** turns your remaining work into a sequence of concepts, practice and revision.
 
-Open **Smart Study Mode** from the sidebar or **Today's Study Plan**. Choose your exam, subjects, available study time and strategy.
+Choose **Study Plan** from the sidebar or mobile menu, or use the link in **Today's study plan**. Choose your exam, subjects, available study time and strategy.
 
 | Strategy | What comes first |
 | --- | --- |
@@ -77,7 +77,7 @@ Under **Advanced time settings**, choose study depth or **Cover Every Unit**. Un
 
 ### Reading the ranking
 
-**↑3** means three distinct saved papers. Two appearances in the same paper increase the question count but add only one paper. With one paper there is insufficient evidence of repetition across exams. Ranks describe the saved history only.
+**3 papers** means three distinct saved papers. Two appearances in the same paper increase the question count but add only one paper. With one paper there is insufficient evidence of repetition across exams. Ranks describe the saved history only.
 
 More papers rank first, then more individual appearances. For ties, PrepTrack prefers units in the selected exam scope, followed by unassigned questions and then outside-scope questions. Further ties favour long answers, then eight-mark long answers, then higher total known marks and finally alphabetical order. A written question labelled long or worth at least five marks is treated as long answer. MCQs keep their own type. Unknown marks stay unknown. You can filter for any recorded mark value.
 
@@ -119,8 +119,8 @@ Use the **Unit** selector to switch units. **Search all units** looks through to
 
 - The overview shows totals for the selected subject and exam. Questions requiring review are uncertain or unmatched; automatic matches do not require review by default. **Historical Topic Coverage** shows observed topics divided by all syllabus topics, not study progress.
 - The unit chart follows saved syllabus order. **Unit names and counts** reveals the full names and known offered marks. Bar segments distinguish confirmed questions from automatic-only links within a unit. **Unit-wise Marks Breakdown** includes optional questions in offered marks; the maximum a student can attempt is shown separately for each paper.
-- **PYQ Topics** lists observed topics and their exam years. **×N** counts linked questions and **↑N** counts distinct papers. Select a topic to see its questions. The priority table ranks by distinct papers, then linked questions, then the sum of known marks; matching scores aren't used to rank topics.
-- **Not Yet Observed** groups topics with no linked appearances by unit. These topics are not safe to skip just because they haven't appeared in the available papers. Search and unit filters narrow the three tables without changing the overview or charts. Use **Clear filters** to restore the full tables. Each table starts with up to six topics and can expand independently.
+- **PYQ Topics** lists observed topics and their exam years. **Qs** counts linked questions and **Papers** counts distinct papers. Select a topic to see its questions. The priority table ranks by distinct papers, then linked questions, then the sum of known marks; matching scores aren't used to rank topics.
+- **Not Yet Observed** groups topics with no linked appearances by unit. These topics are not safe to skip just because they haven't appeared in the available papers. Search and unit filters narrow the three tables without changing the overview or charts. Use **Clear filters** to restore the full tables. Each table starts with up to five topics and can expand independently.
 
 ### How a match is chosen
 
@@ -196,10 +196,10 @@ The workspace is stored only in that browser profile and at that site address (o
 | [image-import.js](./image-import.js) | Shares page review, retry and cancellation between the two importers. |
 | [import.js](./import.js) | Loads PDF.js, extracts page text, and runs the editable import preview. |
 | [papers.js](./papers.js) | Parses question text, validates paper records and calculates previous-paper statistics. |
-| [study-sessions.js](./study-sessions.js) | Groups scheduled steps, links practice, counts progress and summarizes unscheduled work. |
+| [study-sessions.js](./study-sessions.js) | Groups scheduled steps, links practice and counts progress. |
 | [roadmap.js](./roadmap.js) | Resolves deadlines, checks prerequisite links, orders learning goals and explains recommendations. |
 | [planner.js](./planner.js) | Builds and validates plans, calculates priorities and applies edits. |
-| [planner-ui.js](./planner-ui.js) | Connects settings, checklists and the dashboard using [planner.css](./planner.css). |
+| [planner-ui.js](./planner-ui.js) | Connects study settings and session checklists using [planner.css](./planner.css). |
 | [question-bank.js](./question-bank.js) | Groups original variants and computes rank, filters and totals. |
 | [preparation.js](./preparation.js) | Validates optional preparation records, combines notes and preserves manual decisions. |
 | [question-bank-ui.js](./question-bank-ui.js) | Renders the bank, progress controls and archive using [question-bank.css](./question-bank.css). |
@@ -208,7 +208,15 @@ The workspace is stored only in that browser profile and at that site address (o
 | [paper-dashboard.js](./paper-dashboard.js) | Turns existing analysis results into the overview, charts, and searchable topic tables. |
 | [app.js](./app.js) | Switches views, renders the current data, and saves changes to the browser. |
 
-Version 0.5.4.1 runs study planning and English OCR on your device.
+Version 0.6 runs study planning and English OCR on your device.
+
+## How the interface fits together
+
+The sidebar becomes a **Menu** on narrow screens. Use Escape to close it and return to the button. In Subjects, expand a subject and unit to tick off topics. Open **Edit** for changes to an individual topic. In an import preview, expand the source controls again if you need to replace a file.
+
+- [design.css](./design.css) defines shared colours, typography, controls and navigation. [views.css](./views.css) handles each screen's layout. Changing one shared CSS variable updates all controls using that colour.
+- [overview.js](./overview.js) reads existing records to show progress and link to the next action. A dashboard refresh never needs a second saved copy of your progress.
+- [print.js](./print.js) builds a temporary document from your selection. [print.css](./print.css) hides the application controls when printing.
 
 ## Run regression tests
 

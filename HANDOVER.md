@@ -2,7 +2,23 @@
 
 ## Version and status
 
-**v0.5.5 · Stage E functionality complete.** Based on 6e43dfd. The prior session grouping edits are included. No publishing.
+**v0.6 · Local implementation and synthetic verification complete.** No deployment or publishing. Checkpoints from 6e43dfd are 065e136 for functionality, 526dbb9 for the shell and 9033544 for application views. Find the verification commit with `git log -1 --oneline --grep="Verify PrepTrack v0.6"`.
+
+## v0.6 verification and reproduction
+
+Run `node --test` at the repository root. Node 22.23.2 passed 99 of 99, including the 96 previous cases. The additional roadmap tests cover time limits and refreshing progress as sources change. All top-level scripts parsed. Git checks covered whitespace, changed paths and a scan for credentials and embedded files. Screenshots stay in ignored test-results/v06 locally.
+
+Use a fresh browser profile and a disposable loopback port. Always check that setup is empty first. The following checks ran in headless Edge with synthetic data.
+
+1. Create a workspace, review a syllabus import and add a paper. Test selectable PDF text and photos separately. For photos rotate the second page before extracting. Two generated questions and their 8-mark labels were read in 4.46 seconds and both linked automatically. This small sample gives no general accuracy estimate.
+2. Confirm the analysis and question groups, check the roadmap responds to the new paper, complete practice and verify Prepared in Must-Do. Print selected questions and sessions. Edge generated both PDFs using browser automation with the native print dialog stubbed. Check that empty selections disable printing.
+3. Reload and export a backup. Restore on a second empty origin and compare saved records. The round trip matched. Keep private material out of the repository and the served folder.
+4. Check main routes from 375 to 1920 CSS pixels, including expanded rows. Inspect phone, laptop and desktop captures. Exercise Enter and Escape on the menu, dialog focus return, dashboard review shortcuts and Continue studying. Final route checks at 375, 1366 and 1440 found no horizontal overflow or visible form controls missing labels. This is partial accessibility coverage.
+5. A synthetic stress run with 498 topics and 324 questions measured 184 ms for the JavaScript render and view switch. It excludes browser painting and OCR. Genuine exam scans, physical phones, printing hardware, other engines and peak memory on the target laptop remain unverified.
+
+## Interface conventions
+
+Load design.css after the base styles and views.css for page-specific rules. The warm background, forest green, serif headings and system control text use local resources. The dark exam panel draws attention to the nearest deadline. Repeated rows use dividers and small progress indicators. Native disclosure elements keep infrequent controls reachable by keyboard. Keep labels visible when stacking mobile forms and check that sticky review actions leave room to read the draft.
 
 The workspace remains schema 1. Existing saved links stay unchanged on load. Use **Manage Question Papers → Reanalyse paper** to recalculate automatic links. The matcher preserves manual decisions, including rejected links.
 
@@ -17,7 +33,7 @@ PrepTrack is a static, client-side HTML, CSS, and vanilla JavaScript app. Script
 | [study-sessions.js](./study-sessions.js) | Derives session groups, practice links, pending work and the planning summary. |
 | [roadmap.js](./roadmap.js) | Study windows, strategy weights, prerequisite graph and pattern preset. |
 | [planner.js](./planner.js) | Data validation, source lookup, estimates, scoring, allocation and edits. |
-| [planner-ui.js](./planner-ui.js) | Smart Study Mode and dashboard controls with [planner.css](./planner.css). |
+| [planner-ui.js](./planner-ui.js) | Smart Study Mode controls with [planner.css](./planner.css). |
 | [app.js](./app.js) | Workspace lifecycle, save and restore, hash routing, settings, rendering, and browser storage events. |
 | [workspace.js](./workspace.js) | Workspace factories, stable IDs, schema validation, exam scopes, progress, countdowns, and demo data. |
 | [editors.js](./editors.js) | Subject, unit, topic, alias, and exam-scope editors. |
@@ -75,7 +91,7 @@ The app validates JSON before loading or restoring it and prunes references to m
 - **Separate import actions.** Syllabus import merges reviewed additions. Paper reanalysis recalculates automatic links from the saved questions and current syllabus. Paper replacement changes the extracted question records and their links only after confirmation.
 - **Local document handling.** Both importers share the bundled PDF.js and Tesseract.js workers. Parsing depends on readable text and layout heuristics, and import previews allow corrections before saving.
 - **Rule-based matching.** Matching uses normalised stems and internal tasks, aliases, abbreviations, and distinctive phrases. It excludes MCQ distractors and keeps uncertain suggestions separate. The question overview assigns each question one status. A manually confirmed link takes precedence over an automatic match for that overview count.
-- **Counting and ranking.** Coverage and frequency include confirmed and automatic links. `×N` counts linked questions and `↑N` counts distinct papers. Rank sorts by distinct papers, then linked questions, then the sum of known marks, with topic name as the final comparison. Each question counts once per linked unit and can count in several different units. Ranking describes historical papers.
+- **Counting and ranking.** Coverage and frequency include confirmed and automatic links. `Qs` counts linked questions and `Papers` counts distinct papers. Rank sorts by distinct papers, then linked questions, then the sum of known marks, with topic name as the final comparison. Each question counts once per linked unit and can count in several different units. Ranking describes historical papers.
 - **Marks and derived views.** Offered marks include known marks on optional questions. The maximum attemptable marks come from the paper or reviewer. Analysis is computed from saved records and cached per subject and exam during rendering. Totals and rankings refresh when the workspace changes.
 
 ## Known bugs and limitations
@@ -92,7 +108,7 @@ Built on shell checkpoint 526dbb9. The dashboard in overview.js derives the next
 
 ## Design system and shell
 
-Stage E checkpoint 065e136. design.css extends shared tokens and responsive controls. Sidebar routes and keyboard focus are preserved, with original inline SVG icons and a mobile disclosure menu at 50rem. Checked the shell in isolated Edge at 1366 and 375 pixels. The page-specific redesign follows separately.
+Stage E checkpoint 065e136. design.css extends shared tokens and responsive controls. Sidebar routes and keyboard focus are preserved, with original inline SVG icons and a mobile disclosure menu at 50rem. Checked the shell in isolated Edge at 1366 and 375 pixels. Page layouts follow in 9033544.
 
 ## Stage E functionality
 
@@ -102,7 +118,7 @@ Optional HH:mm startTime values on exams and individual papers. minutesToPaper u
 
 ## Stage D session review
 
-Session grouping is derived in memory. `studySessions` reads the plan and live sources and retains each task's day index for editing. It groups consecutive steps by date, subject, unit and purpose. A concept and adjacent linked practice can share one session. Approximate grouping limits are 60 minutes and five tasks, with a longer individual task kept intact. No extra study time, completion flags or session copies are written. Sessions may regroup as the roadmap changes. Prepared recall can start immediately in Quick Revision. `sessionCard` links the original bank records, including optional practice outside the schedule. `planningSummary` consolidates warnings. Unscheduled items are collapsed and excluded from scheduled totals.
+Session grouping is derived in memory. `studySessions` reads the plan and live sources and retains each task's day index for editing. It groups consecutive steps by date, subject, unit and purpose. A concept and adjacent linked practice can share one session. Approximate grouping limits are 60 minutes and five tasks, with a longer individual task kept intact. No extra study time, completion flags or session copies are written. Sessions may regroup as the roadmap changes. Prepared recall can start immediately in Quick Revision. `sessionCard` links the original bank records, including optional practice outside the schedule. `planningSummary` consolidates warnings. As of v0.6 only scheduled sessions appear.
 
 The old graph removed completed nodes too early. Marking Normal Forms complete in a reversed synthetic syllabus put BCNF before unfinished Functional Dependencies and Candidate Keys. `connectStudySteps` now sorts the full graph and passes unmet parents through completed nodes. An incomplete saved prerequisite outside a narrower scope blocks the dependent step until addressed. Clearing the date of a prerequisite sets its unfinished dependants aside. Existing saved dates and order are retained on load. Recalculate a previously generated plan to apply the ordering fix. Suggestions still require confirmation.
 
@@ -120,7 +136,7 @@ Stage D revision complete. Existing v0.5.4 plans keep their original behaviour u
 
 Verification used synthetic data. Node passed all 78 baseline and 10 new tests, including reversed syllabus order, ambiguous suggestions, circular links, strategies, automatic deadlines, reopening, budget enforcement and saved patterns. Disposable Edge at 1366 × 768 followed Functional Dependencies → Candidate Keys → Normal Forms → BCNF → linked practice. Verified cycle rejection, direct links, completion in both original views, prerequisite locks and an edited 11-minute estimate. At 375 × 768 checked the End-Sem preset, 30-minute recall, history, width, reload and downloaded backup restore on another loopback origin. No physical phone or real exam workspace was tested.
 
-The earlier v0.5.4 benchmark below predates graph scheduling. The new implementation still uses a greedy schedule. It cannot guarantee optimal coverage, validate the educational correctness of a link, or infer missing prerequisites. Incorrect automatic question links can introduce unnecessary study steps. Review links in Previous Papers. Stage E remains pending approval.
+The earlier v0.5.4 benchmark below predates graph scheduling. The new implementation still uses a greedy schedule. It cannot guarantee optimal coverage, validate the educational correctness of a link, or infer missing prerequisites. Incorrect automatic question links can introduce unnecessary study steps. Review links in Previous Papers.
 
 ## Original v0.5.4 Stage D verification and handoff
 
@@ -158,7 +174,7 @@ The earlier v0.5.4 benchmark below predates graph scheduling. The new implementa
 - `syncPreparation` runs after paper saves to associate new variants with existing records. `archivedPreparation` finds groups with no remaining question IDs in live papers. This read-only archive is workspace-wide and included in backups. It does not reassign orphaned notes to new IDs. Notes and status changes use `persistWorkspace` to save without rebuilding the entire application on each keystroke. Watch browser capacity for very long notes.
 - All 49 Node tests passed, including 33 previous tests and 16 new tests in [question-bank.test.js](./tests/question-bank.test.js). A single synthetic local run grouped 250 appearances into 115 groups in about 20 ms, excluding rendering. This is not a target-laptop benchmark.
 - Isolated Edge checks at 1366 × 768 and 375 × 768 covered the practical tab, one-paper warning, status controls, filtered lists, multi-paper counts, viewing sources, notes, outline, estimate, merging, splitting, exam isolation, mobile filter toggle, unit view and keyboard focus. Reload and restore on a second origin matched the downloaded JSON. After replacement and deletion of all test papers, notes and outlines were visible in the archive. Only synthetic fixtures were used. A physical phone and comprehensive accessibility audit remain untested.
-- To repeat manually, start on a disposable origin, save a paper, prepare a question and add notes. Import another variant in a different year. Verify ↑2 and the original notes. Merge and split, reload, then export and restore on a second disposable origin. Remove all synthetic sources and inspect the archive. Never run deletion checks on a student's origin.
+- To repeat manually, start on a disposable origin, save a paper, prepare a question and add notes. Import another variant in a different year. Verify two papers and the original notes. Merge and split, reload, then export and restore on a second disposable origin. Remove all synthetic sources and inspect the archive. Never run deletion checks on a student's origin.
 
 ## Stage A verification and handoff
 
@@ -182,7 +198,7 @@ The earlier v0.5.4 benchmark below predates graph scheduling. The new implementa
 2. **B complete.** Must-Do Questions and the practical tab are implemented. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
 3. **C complete.** Local English OCR and page review are implemented. Genuine photo and target-hardware verification remain outstanding.
 4. **D complete.** Smart Study Mode supports single sessions and multi-day plans, daily budgets, scope, revision, task adjustments and history.
-5. **E** Integrate the dashboard, browser printing and usability improvements. Keep the interface compact, use student-friendly wording and prioritise working features.
+5. **E complete.** Dashboard, optional start times, printable exports, adaptive sessions and the v0.6 interface are implemented locally. Stop here for review.
 
 Keep the architecture simple, free and local. Test each stage, explain the logic, update README and HANDOVER, review staged contents and commit locally after successful checks. Preserve history. Do not publish.
 
