@@ -35,9 +35,6 @@ main:has(#papers:not([hidden])) {
 }
 
 #paper-analysis {
-  --history-unobserved: #dedacf;
-  --history-automatic: #687e85;
-  --history-attention: #77582f;
   container: paper-analysis / inline-size;
   margin-top: var(--space-3);
 }
@@ -89,9 +86,9 @@ main:has(#papers:not([hidden])) {
   font-variant-numeric: tabular-nums;
 }
 
-.paper-overview .metric-manual dd { color: var(--green); }
-.paper-overview .metric-auto dd { color: #4c646b; }
-.paper-overview .metric-review dd { color: var(--history-attention); }
+.paper-overview .metric-manual dd { color: var(--link); }
+.paper-overview .metric-auto dd { color: var(--info); }
+.paper-overview .metric-review dd { color: var(--warning); }
 
 .paper-charts {
   display: grid;
@@ -129,11 +126,11 @@ main:has(#papers:not([hidden])) {
   stroke-width: 7;
 }
 
-.paper-doughnut-track { stroke: var(--history-unobserved); }
-.paper-doughnut-fill { stroke: var(--green); }
+.paper-doughnut-track { stroke: var(--progress-track); }
+.paper-doughnut-fill { stroke: var(--accent); }
 
 .paper-doughnut strong {
-  color: var(--green);
+  color: var(--link);
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
@@ -154,9 +151,8 @@ main:has(#papers:not([hidden])) {
   content: "";
 }
 
-.coverage-observed::before { background: var(--green); }
-.coverage-unobserved::before { background: var(--history-unobserved); }
-.coverage-automatic::before { background: var(--history-automatic); }
+.coverage-observed::before { background: var(--accent); }
+.coverage-unobserved::before { background: var(--progress-track); }
 
 .paper-bars {
   max-height: 6rem;
@@ -191,11 +187,13 @@ main:has(#papers:not([hidden])) {
   background: var(--progress-track);
 }
 
-.paper-bar-confirmed { background: var(--green); }
-.paper-bar-automatic { background: var(--history-automatic); }
+.paper-bar-confirmed { background: var(--accent); }
+.paper-bar-automatic, .coverage-automatic::before {
+  background: repeating-linear-gradient(135deg, var(--history-automatic) 0 3px, var(--paper) 3px 4px);
+}
 
 .paper-bar-number {
-  color: var(--green);
+  color: var(--link);
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -216,7 +214,7 @@ main:has(#papers:not([hidden])) {
 }
 
 .paper-unit-chart-details summary {
-  color: var(--green);
+  color: var(--link);
   cursor: pointer;
 }
 
@@ -380,11 +378,11 @@ main:has(#papers:not([hidden])) {
   padding: 0.1rem 0;
   border: 0;
   background: transparent;
-  color: var(--green);
+  color: var(--link);
   font: inherit;
   text-align: left;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--green) 45%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
   text-underline-offset: 0.15rem;
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -393,11 +391,11 @@ main:has(#papers:not([hidden])) {
 }
 
 .paper-board-counter {
-  color: var(--green);
+  color: var(--link);
   font-variant-numeric: tabular-nums;
 }
 
-.paper-leading-rank { background: var(--green-soft); }
+.paper-leading-rank { background: var(--soft); }
 .paper-leading-rank .paper-board-rank { font-weight: 700; }
 
 .paper-unit-group th {
@@ -427,7 +425,7 @@ main:has(#papers:not([hidden])) {
   padding: var(--space-1) 0;
   border: 0;
   background: transparent;
-  color: var(--green);
+  color: var(--link);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
@@ -449,7 +447,7 @@ main:has(#papers:not([hidden])) {
 
 .paper-attention {
   margin-inline-start: var(--space-2);
-  color: var(--history-attention);
+  color: var(--warning);
   font-size: 0.8rem;
   font-weight: 500;
 }

@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A semester-based exam preparation dashboard for university students.">
-  <meta name="theme-color" content="#223e33">
+  <meta name="theme-color" content="#fffefa">
+  <link rel="icon" type="image/svg+xml" id="tab-icon">
+  <script src="appearance.js"></script>
   <title>PrepTrack</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="paper-dashboard.css">
@@ -42,7 +44,15 @@
 
   <header class="sidebar">
     <a class="wordmark" href="#dashboard" aria-label="PrepTrack home">
-      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#253f34"/><path fill="#fffdf4" d="M8 11l11-5v6L8 17zm0 9 11-5v6L8 26z"/><path fill="#cddda7" d="M22 14l6-3v12L15 30v-6l7-3z"/></svg>PrepTrack
+      <svg width="34" height="34" viewBox="0 0 1060 1060" aria-hidden="true">
+        <g id="pt-mark">
+          <rect width="1060" height="1060" rx="250" fill="var(--mark-base)"/>
+          <g transform="translate(-230 141)">
+            <path fill="var(--mark-ink)" fill-rule="evenodd" d="M347 505 519 116H831C887 116 902 160 871 194L683 393Q677 400 668 400H536L494 505ZM613 216 581 291H697L747 216ZM550 578 820 300Q827 296 838 296H1167L1119 404H959L849 685H678L791 408Z"/>
+            <path fill="var(--mark-flash)" d="M843 268 940 159 1176 130 1090 262Z"/>
+          </g>
+        </g>
+      </svg>PrepTrack
     </a>
     <button class="button" id="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button>
     <nav class="site-nav" id="navigation" aria-label="Main navigation" hidden>
@@ -54,8 +64,9 @@
       <a href="#must-do"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M5 3h14v18l-7-5-7 5z M9 9l2 2 4-4"/></svg>Must-Do</a>
       <a href="#study"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 5h9a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h9m0 0a3 3 0 1 1 6 0 3 3 0 1 1-6 0"/></svg>Study Plan</a>
       <a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Settings</a>
+      <a class="help-link" href="#help"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3h.01"/></svg>Help &amp; About</a>
     </nav>
-    <p class="version">Version 0.6</p>
+    <p class="version">Version <span data-version></span></p>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -312,8 +323,37 @@
     <section id="settings" aria-labelledby="settings-title" hidden>
       <header class="view-heading">
         <h1 id="settings-title" tabindex="-1">Settings</h1>
-        <p>Update your academic details and overall exam dates.</p>
+        <p>Personalise PrepTrack and update your academic details.</p>
       </header>
+      <section id="appearance" class="surface" aria-labelledby="appearance-title">
+        <header>
+          <h2 id="appearance-title">Appearance</h2>
+          <button type="button" class="link-button" id="reset-appearance">Reset appearance</button>
+        </header>
+        <div class="appearance-grid">
+          <div>
+            <fieldset>
+              <legend>Mode</legend>
+              <label><input type="radio" name="mode" value="light"><span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Light</span></label>
+              <label><input type="radio" name="mode" value="dark"><span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>Dark</span></label>
+              <label><input type="radio" name="mode" value="system"><span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v13H3zM12 17v4m-4 0h8"/></svg>System</span></label>
+            </fieldset>
+            <fieldset class="palettes">
+              <legend>Accent colour</legend>
+              <label><input type="radio" name="palette" value="olive"><span><i style="--sample: var(--olive)" aria-hidden="true"></i>Forest Olive</span></label>
+              <label><input type="radio" name="palette" value="graphite"><span><i style="--sample: var(--graphite)" aria-hidden="true"></i>Graphite</span></label>
+              <label><input type="radio" name="palette" value="lavender"><span><i style="--sample: var(--lavender)" aria-hidden="true"></i>Lavender</span></label>
+              <label><input type="radio" name="palette" value="ocean"><span><i style="--sample: var(--ocean)" aria-hidden="true"></i>Ocean</span></label>
+              <label><input type="radio" name="palette" value="amber"><span><i style="--sample: var(--amber)" aria-hidden="true"></i>Amber</span></label>
+            </fieldset>
+          </div>
+          <div class="theme-preview" aria-hidden="true">
+            <strong><svg width="22" height="22" viewBox="0 0 1060 1060"><use href="#pt-mark"/></svg>PrepTrack</strong>
+            <div>Study session<progress value="3" max="5"></progress><span>Continue</span></div>
+          </div>
+        </div>
+        <output id="appearance-status"></output>
+      </section>
       <form class="surface form-panel" id="settings-form">
         <div class="academic-fields"></div>
         <p class="form-error" role="alert" hidden></p>
@@ -330,6 +370,61 @@
         <p>Remove your semester, subjects, schedule, and progress from this browser.</p>
         <button class="button danger" id="reset-workspace" type="button">Reset workspace</button>
       </section>
+    </section>
+    <section id="help" aria-labelledby="help-title" hidden>
+      <header class="view-heading">
+        <h1 id="help-title" tabindex="-1">Help &amp; About</h1>
+        <a href="#setup" id="help-setup" class="text-link">Set up your semester</a>
+      </header>
+      <section class="help-intro" aria-label="About PrepTrack">
+        <div>
+          <div class="wordmark"><svg width="34" height="34" viewBox="0 0 1060 1060" aria-hidden="true"><use href="#pt-mark"/></svg>PrepTrack</div>
+          <p>Study smarter. Stay ahead.</p>
+          <small>Version <span data-version></span></small>
+        </div>
+        <div>
+          <h2>Built for students, by a student.</h2>
+          <p>PrepTrack is a free, open-source study preparation tool that helps students organize their syllabus, analyze previous examination papers, identify important questions, track preparation progress and plan their studies efficiently.</p>
+        </div>
+      </section>
+      <div class="help-columns">
+        <section>
+          <h2>Developer</h2>
+          <p><strong>Amit Kumar</strong> · Creator &amp; Developer</p>
+          <p class="help-subtle">B.Tech Computer Science &amp; Engineering<br>Quantum University, India</p>
+          <p>A computer science student passionate about building practical technology. PrepTrack was created to simplify exam preparation and help students study with greater clarity, structure and confidence.</p>
+        </section>
+        <section>
+          <h2>Contact &amp; Feedback</h2>
+          <div class="help-profiles">
+            <a href="https://github.com/amitsharma8789" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path id="profile-arrow" d="M6 18 18 6M7 6h11v11"/></svg></a>
+            <a href="https://www.linkedin.com/in/amitsharma11-tech" target="_blank" rel="noopener noreferrer">LinkedIn<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#profile-arrow"/></svg></a>
+          </div>
+          <a href="mailto:buildwithamitsharma@gmail.com?subject=PrepTrack%20enquiry"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Contact developer</a>
+          <a href="mailto:buildwithamitsharma@gmail.com?subject=PrepTrack%20issue%20report"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></svg>Report an issue</a>
+          <a href="mailto:buildwithamitsharma@gmail.com?subject=PrepTrack%20improvement%20suggestion"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4zM8 9h8m-8 4h5"/></svg>Suggest an improvement</a>
+          <p class="help-subtle">buildwithamitsharma@gmail.com</p>
+        </section>
+        <section>
+          <h2>Privacy &amp; Data</h2>
+          <p><strong>Your data, your workspace.</strong> No account needed. Records stay in this browser and don’t sync across browsers or devices.</p>
+          <p>Clearing browser data can erase progress. Export backups regularly. To transfer one, choose Restore workspace backup during setup.</p>
+          <p>Your browser reads PDFs and recognizes text in images. The workspace saves your entries without the original files.</p>
+          <a id="help-backup" href="#backup">Go to backup settings →</a>
+        </section>
+        <section>
+          <h2>Open-Source License</h2>
+          <p>PrepTrack’s own code is available under the MIT License. Bundled components keep their own licenses.</p>
+          <a href="LICENSE" download="PrepTrack-LICENSE.txt">Download MIT License ↓</a>
+          <details>
+            <summary>Third-party acknowledgements</summary>
+            <p>Mozilla PDF.js reads PDFs. Tesseract.js and its English language data recognize scanned text. Both libraries use Apache 2.0. Fonts, image codecs and other resources have separate terms.</p>
+            <a href="THIRD_PARTY.md" download>Download credits and license index ↓</a>
+            <a href="vendor/tesseract/ADDITIONAL-NOTICES.txt" download>Download OCR component notices ↓</a>
+          </details>
+        </section>
+      </div>
+      <footer>© 2026 Amit Kumar · PrepTrack</footer>
     </section>
   </main>
 

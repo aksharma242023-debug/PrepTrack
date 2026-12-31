@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 1060 1060" role="img">
+  <title>PrepTrack</title>
+  <g id="pt-mark">
+    <rect width="1060" height="1060" rx="250" fill="#102f21"/>
+    <g transform="translate(-230 141)">
+      <path fill="#f7f5ee" fill-rule="evenodd" d="M347 505 519 116H831C887 116 902 160 871 194L683 393Q677 400 668 400H536L494 505ZM613 216 581 291H697L747 216ZM550 578 820 300Q827 296 838 296H1167L1119 404H959L849 685H678L791 408Z"/>
+      <path fill="#c0eb19" d="M843 268 940 159 1176 130 1090 262Z"/>
+    </g>
+  </g>
+</svg>

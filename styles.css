@@ -1,15 +1,4 @@
 :root {
-  --background: #f7f6f1;
-  --paper: #fffefa;
-  --ink: #252c25;
-  --muted: #545e53;
-  --border: #dddcd2;
-  --green: #35543c;
-  --green-soft: #e8eee4;
-  --progress-track: #e5e8df;
-  --danger: #843c31;
-  --notice: #f2ebdb;
-
   --body-font: "Segoe UI", system-ui, sans-serif;
   --heading-font: Georgia, "Times New Roman", serif;
   --text-small: 0.875rem;
@@ -50,11 +39,11 @@ h1, h2, h3, p {
 }
 
 a {
-  color: var(--green);
+  color: var(--link);
 }
 
 :focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -98,7 +87,7 @@ a {
 }
 
 .wordmark span {
-  color: var(--green);
+  color: var(--link);
 }
 
 .site-nav {
@@ -127,12 +116,12 @@ a {
 
 .site-nav a:hover,
 .site-nav a[aria-current="page"] {
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--soft);
+  color: var(--link);
 }
 
 .site-nav a[aria-current="page"] {
-  box-shadow: inset 3px 0 var(--green);
+  box-shadow: inset 3px 0 var(--accent);
 }
 
 .version {
@@ -164,7 +153,7 @@ main {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  color: var(--green);
+  color: var(--link);
 }
 
 .view-heading {
@@ -253,7 +242,7 @@ main {
 }
 
 .countdown-label {
-  color: var(--green);
+  color: var(--link);
   font-family: var(--heading-font);
   font-size: clamp(1.65rem, 3vw, 2.25rem);
   line-height: 1.15;
@@ -279,7 +268,7 @@ main {
 }
 
 .percentage {
-  color: var(--green);
+  color: var(--link);
 }
 
 progress {
@@ -292,8 +281,8 @@ progress {
   overflow: hidden;
   appearance: none;
   background: var(--progress-track);
-  color: var(--green);
-  accent-color: var(--green);
+  color: var(--link);
+  accent-color: var(--accent);
 }
 
 progress::-webkit-progress-bar {
@@ -301,12 +290,12 @@ progress::-webkit-progress-bar {
 }
 
 progress::-webkit-progress-value {
-  background: var(--green);
+  background: var(--accent);
   border-radius: var(--radius);
 }
 
 progress::-moz-progress-bar {
-  background: var(--green);
+  background: var(--accent);
   border-radius: var(--radius);
 }
 
@@ -352,7 +341,7 @@ progress::-moz-progress-bar {
 }
 
 .syllabus-subject summary:hover {
-  color: var(--green);
+  color: var(--link);
 }
 
 .syllabus-subject summary .unit-count {
@@ -465,30 +454,21 @@ textarea {
 
 .button {
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--green);
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
   background: var(--paper);
-  color: var(--green);
+  color: var(--link);
 }
 
 .button:hover {
-  background: var(--green-soft);
-}
-
-.button.primary {
-  background: var(--green);
-  color: var(--paper);
-}
-
-.button.primary:hover {
-  background: var(--ink);
+  background: var(--soft);
 }
 
 .link-button {
   padding: var(--space-1) 0;
   border: none;
   background: transparent;
-  color: var(--green);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -505,7 +485,7 @@ textarea {
 .notice {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--green);
+  border-left: 3px solid var(--accent);
   background: var(--notice);
 }
 
@@ -528,7 +508,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgb(37 44 37 / 35%);
+  background: var(--backdrop);
 }
 
 dialog h2 {
@@ -554,7 +534,7 @@ input[type="checkbox"] {
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 
 .subject-content {
@@ -568,7 +548,7 @@ input[type="checkbox"] {
 }
 
 .paper-date {
-  color: var(--green);
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -636,7 +616,7 @@ input[type="checkbox"] {
 }
 
 .paper-question-group > summary {
-  background: var(--green-soft);
+  background: var(--soft);
 }
 
 .paper-draft, .paper-question-fields {
@@ -677,7 +657,7 @@ input[type="checkbox"] {
 
 .match-add summary {
   cursor: pointer;
-  color: var(--green);
+  color: var(--link);
 }
 
 .paper-draft > .form-grid, .paper-draft > .row-actions,
@@ -738,7 +718,7 @@ input[type="checkbox"] {
 }
 
 .topic-state.is-complete {
-  color: var(--green);
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -780,7 +760,7 @@ input[type="checkbox"] {
 
 .import-controls summary, #import-warnings summary {
   cursor: pointer;
-  color: var(--green);
+  color: var(--link);
 }
 
 .import-columns {

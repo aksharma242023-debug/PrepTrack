@@ -8,6 +8,24 @@ preptrack-workspace*.json
 *.jpeg
 *.png
 *.webp
+*.heic
+*.tif
+*.tiff
+*.docx
+*.doc
+*.zip
+*.7z
+*.p12
+*.pfx
+*.sqlite*
+*.bak
+*.json
+
+# Only these reviewed synthetic screenshots belong in the public guide.
+!/docs/dashboard.png
+!/docs/analysis.png
+!/docs/study.png
+!/docs/mobile.png
 
 # Local secrets and test output
 .env
@@ -18,3 +36,8 @@ node_modules/
 coverage/
 test-results/
 *.log
+.DS_Store
+Thumbs.db
+.vercel/
+.idea/
+.vscode/

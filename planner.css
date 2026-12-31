@@ -5,7 +5,7 @@
 }
 
 .study-card summary {
-  color: var(--green);
+  color: var(--link);
   font-weight: 600;
   cursor: pointer;
   padding-block: .45rem;
@@ -53,7 +53,7 @@
 
 .study-meta {
   font-size: var(--text-small);
-  color: var(--green);
+  color: var(--link);
   font-weight: 600;
   margin-block: .25rem;
 }
@@ -125,7 +125,7 @@
 }
 
 .study-session[open] > summary {
-  background: var(--green-soft);
+  background: var(--soft);
   border-radius: var(--radius);
   padding-inline: .5rem;
 }

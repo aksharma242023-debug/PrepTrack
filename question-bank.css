@@ -12,7 +12,7 @@
 }
 
 .subject-tabs a[aria-current] {
-  box-shadow: inset 0 -3px var(--green);
+  box-shadow: inset 0 -3px var(--accent);
 }
 
 .bank-toolbar, .bank-merge {
@@ -54,7 +54,7 @@
 #bank-summary strong {
   display: block;
   font-size: var(--text-large);
-  color: var(--green);
+  color: var(--link);
 }
 
 #bank-sample {
@@ -92,12 +92,12 @@
 }
 
 .bank-frequency {
-  color: var(--green);
+  color: var(--link);
   font-variant-numeric: tabular-nums;
 }
 
 .bank-row summary, #bank-archive summary {
-  color: var(--green);
+  color: var(--link);
   font-size: var(--text-small);
   cursor: pointer;
   padding-top: var(--space-1);

@@ -1,3 +1,5 @@
+const appVersion = "1.0.0";
+for (const label of document.querySelectorAll("[data-version]")) label.textContent = appVersion;
 const views = [...document.querySelectorAll("main > section")];
 const navigation = document.querySelector(".site-nav");
 const menuToggle = document.getElementById("menu-toggle");
@@ -80,7 +82,8 @@ function saveWorkspace(message, focusId, announce = true, replan = true) {
 function showView(moveFocus = false) {
   // Hash navigation keeps direct links and browser Back/Forward working.
   const practicals = window.location.hash === "#practicals";
-  const requested = practicals ? "subjects" : window.location.hash.slice(1);
+  const backup = window.location.hash === "#backup" && workspace && !demoMode;
+  const requested = practicals ? "subjects" : backup ? "settings" : window.location.hash.slice(1);
   document.querySelector("#theory-panel").hidden = practicals;
   document.querySelector("#practicals").hidden = !practicals;
   for (const tab of document.querySelectorAll(".subject-tabs a")) {
@@ -89,10 +92,12 @@ function showView(moveFocus = false) {
   }
   const active = workspace
     ? views.find((view) => view.id === requested && view.id !== "setup") || document.querySelector("#dashboard")
-    : document.querySelector("#setup");
+    : document.querySelector(requested === "help" ? "#help" : "#setup");
 
   for (const view of views) view.hidden = view !== active;
   navigation.hidden = menuToggle.hidden = !workspace;
+  document.getElementById("help-setup").hidden = Boolean(workspace);
+  document.getElementById("help-backup").hidden = !workspace || demoMode;
   toggleMenu(false);
   document.getElementById("current-date").textContent = new Date().toLocaleDateString("en-GB",
     { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -112,7 +117,9 @@ function showView(moveFocus = false) {
   if (active.id === "must-do") renderBank();
   const heading = active.querySelector("h1");
   document.title = `${heading.textContent} | PrepTrack`;
-  if (moveFocus) {
+  if (backup && moveFocus) {
+    document.getElementById("download-workspace").focus();
+  } else if (moveFocus) {
     heading.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }

@@ -3,6 +3,7 @@
 #print-dialog .choice { padding: .5rem 0; overflow-wrap: anywhere; }
 #print-options { margin-top: 1rem; }
 @media print {
+  html:root[data-theme] { color-scheme: light; background: white; --ink: black; --muted: #333; --paper: white; --accent: black; --link: black; }
   @page { margin: 16mm; }
   body.printing { display: block; background: white; color: black; }
   body.printing > :not(#print-output) { display: none !important; }

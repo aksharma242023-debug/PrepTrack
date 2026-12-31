@@ -2,7 +2,49 @@
 
 ## Version and status
 
-**v0.6 · Local implementation and synthetic verification complete.** No deployment or publishing. Checkpoints from 6e43dfd are 065e136 for functionality, 526dbb9 for the shell and 9033544 for application views. Find the verification commit with `git log -1 --oneline --grep="Verify PrepTrack v0.6"`.
+**v1.0.0 · Local release candidate.** The application version is set for the planned release. No release tag, hosted URL or publication is implied. The approved theme, Help & About, MIT license, third-party notices and [student guide](./GUIDE.md) are included. The detailed [change summary](./CHANGELOG.md) is marked unreleased.
+
+### Release gates
+
+- Confirm the owner and authenticated repository state. Review author and committer identities across all history before any upload. Never rewrite history or upload without approval.
+- After approval for a private repository, verify its visibility, default branch, license recognition, image rendering and links. Public visibility needs separate approval.
+- For any future hosting, verify the PDF/OCR workers, notices, [font source archive](./THIRD_PARTY.md#liberation-sans-source), backup transfer, mobile layouts and print downloads. Publish the official release only after hosted verification passes.
+- Only the four reviewed synthetic PNGs in docs are allowed through the image ignore rules. Preserve the approved SVG and the vendor source notices.
+
+### Earlier v0.6 work
+ No deployment or publishing. Checkpoints from 6e43dfd are 065e136 for functionality, 526dbb9 for the shell and 9033544 for application views. Find the verification commit with `git log -1 --oneline --grep="Verify PrepTrack v0.6"`.
+
+## Help & About and release preparation
+
+The sidebar utility opens `#help` using the existing hash router. Direct navigation also works before workspace creation. The `#backup` shortcut opens Settings and focuses the existing export button in a saved workspace. Hide the shortcut in setup and demo mode. The single `appVersion` value in app.js populates both version labels.
+
+Developer details belong only in Help inside the app. Amit Kumar, Creator & Developer, studies B.Tech Computer Science & Engineering at Quantum University, India. Use [GitHub](https://github.com/amitsharma8789), [LinkedIn](https://www.linkedin.com/in/amitsharma11-tech) and [buildwithamitsharma@gmail.com](mailto:buildwithamitsharma@gmail.com). Issue reports and suggestions open separate subject-only drafts. Never attach student data automatically.
+
+Privacy wording follows import.js reading file bytes through the local PDF.js module and ocr.js passing images to a bundled worker with local core and language paths. Original documents stay outside workspace JSON. Saved text and notes can be sensitive. The browser profile and origin still determine localStorage access. No schema changes.
+
+The [MIT License](./LICENSE) covers PrepTrack's own code. Keep [THIRD_PARTY.md](./THIRD_PARTY.md), vendor licenses, attribution headers and [supplemental OCR notices](./vendor/tesseract/ADDITIONAL-NOTICES.txt) with the release. The versioned Liberation source and additional worker attributions are included. The Help downloads require the host to serve the extensionless LICENSE file, Markdown and vendor text files. Recheck those routes on the release host before announcing v1.0.0.
+
+### Verification for Help
+
+104 baseline tests passed. With tests/help.test.js the full suite passed 107/107. Tests cover credit isolation, profile URLs and attributes, email destinations and subjects, and local notices. Disposable Edge profiles exercised direct access, Back/Forward, refresh, keyboard focus, 320/375/768/1366 pixel widths, all ten theme pairs and both emulated System states. The three downloaded notices matched the source files. A synthetic backup restored on a second origin. Both print documents rendered through Edge PDF output without developer text. No runtime exceptions or console errors were recorded. Screenshots stay in ignored test-results/help.
+
+External profile destinations were checked as links. No message was sent. Physical phones, other browser engines, live email handlers, native printers and hosted distribution remain unverified. No publication or deployment.
+
+## Appearance refinement after 8c50285
+
+The academic schema and logic are unchanged. The independent `preptrack.appearance` key contains `{"mode":"light","palette":"olive"}` by default. Other modes are dark and system. The five swatches in order are Forest Olive, Graphite, Lavender, Ocean and Amber. No preferences enter a workspace backup. Reset appearance writes defaults. Reset workspace removes only academic data. Invalid values fall back as a pair and blocked writes keep changes live for the page.
+
+- Load appearance.js synchronously before stylesheets. It resolves System via matchMedia, applies data-theme and data-palette to the root and binds the native Settings radio groups once the document is ready. Keep this panel outside the academic form. The preview is illustrative.
+- design.css defines surfaces, palette values, semantic feedback, focus and derived colours. Use --accent for fills, --on-accent for their text, --link for interactive text and --soft for selection. views.css styles the picker. Chart bars use tokens and stripes for automatic links. Keep document rasterisation white and print.css independent of screen appearance.
+- The inline SVG group pt-mark in index.html follows the supplied concept C lockup. Its two paths define the angular monogram and separate flash. The wordmark keeps the existing serif type. The preview references this group with SVG use. The favicon embeds it with the three resolved --mark-* colours because separate SVG documents cannot inherit page styles. Keep the 1060-square viewBox consistent across all three uses.
+
+### Appearance verification
+
+Baseline 99/99. Run `node --test` for 104 tests including five in tests/appearance.test.js. Reproduce with a disposable origin and profile. Check both resets separately, invalid JSON, reload, browser restart, OS changes in System and explicit modes, keyboard arrows, focus, reduced motion and both print selections.
+
+- Isolated headless Edge checked all ten colour pairs, with route widths 320, 375, 768 and 1440 in dark mode. The first five sampled frames with a body after reopening a Dark Amber profile were dark. Screenshots and a 16/32/64 pixel icon comparison are under ignored test-results/appearance.
+- Minimum measured ratios across palettes included 5.13:1 for primary text on its button, 5.36:1 for links on selection, 3.92:1 for control borders on elevated surfaces and 4.21:1 for progress fills on tracks. These are sampled token pairs. Full assistive-technology testing, browser chrome favicon behaviour, physical devices and other engines remain open.
+- Synthetic syllabus import, selectable PDF draft, two rotated/oriented OCR pages, matching, preparation, both PDF outputs and backup restore passed. A test that replaced the entire page to manufacture a PDF triggered an afterprint error because it removed the output element. Repeating with the existing print container passed. Generated PDFs used black headings on white. The native print dialog was stubbed.
 
 ## v0.6 verification and reproduction
 
@@ -140,7 +182,7 @@ The earlier v0.5.4 benchmark below predates graph scheduling. The new implementa
 
 ## Original v0.5.4 Stage D verification and handoff
 
-**v0.5.4** adds the `#study` view and today's dashboard card. Both render on navigation through `showView`. The planner uses the existing plain scripts, workspace save path and bank grouping. No dependencies, requests, migrations or separate storage keys were added. See the [student guide](./README.md#smart-study-mode) for controls and examples.
+**v0.5.4** adds the `#study` view and today's dashboard card. Both render on navigation through `showView`. The planner uses the existing plain scripts, workspace save path and bank grouping. No dependencies, requests, migrations or separate storage keys were added. See the [student guide](./GUIDE.md#smart-study-mode) for controls and examples.
 
 - `studySources` indexes live bank variants by original question ID and topics by topic ID. Unit links come from confirmed and automatic matches. Never infer them from question order. Tasks store a source ID, kind, subject ID, display labels, reason, initial status, date, minutes and two flags. The `done` flag records completion and `pinned` keeps an edit during replanning. Missing sources remain readable from the saved labels and cannot be checked off. After deleting or regrouping a representative question, recalculate to pick up current groups.
 - `studyPriority` uses 90 divided by days remaining plus one, or zero urgency without a date. Topic scores add 36 for an unobserved topic or 24 for an observed one. Questions add 12 per distinct paper up to five, twice known marks up to 20 marks, and a status adjustment. Needs Revision adds 45 or 65 in last-minute mode, In Progress adds 28, Not Started adds 22 and Prepared subtracts 20 in recall mode. Pattern matches get 10 plus up to 10 more for their share of attemptable marks. These are sorting points.
@@ -198,7 +240,7 @@ The earlier v0.5.4 benchmark below predates graph scheduling. The new implementa
 2. **B complete.** Must-Do Questions and the practical tab are implemented. Use exactly **Not Started**, **In Progress**, **Prepared** and **Needs Revision**. Keep question preparation independent of syllabus completion.
 3. **C complete.** Local English OCR and page review are implemented. Genuine photo and target-hardware verification remain outstanding.
 4. **D complete.** Smart Study Mode supports single sessions and multi-day plans, daily budgets, scope, revision, task adjustments and history.
-5. **E complete.** Dashboard, optional start times, printable exports, adaptive sessions and the v0.6 interface are implemented locally. Stop here for review.
+5. **E complete.** Dashboard, optional start times, printable exports, adaptive sessions and the v0.6 interface are implemented locally. See the release gates above.
 
 Keep the architecture simple, free and local. Test each stage, explain the logic, update README and HANDOVER, review staged contents and commit locally after successful checks. Preserve history. Do not publish.
 

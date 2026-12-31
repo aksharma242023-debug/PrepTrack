@@ -7,8 +7,8 @@
 }
 #scan-pages button { white-space: nowrap; }
 #scan-pages button[aria-pressed="true"] {
-  background: var(--green-soft);
-  border-color: var(--green);
+  background: var(--soft);
+  border-color: var(--accent);
 }
 #scan-pages img {
   display: block;
@@ -33,7 +33,7 @@
   max-width: 100%;
 }
 #scan-crop { display: grid; gap: var(--space-1); grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#scan-dialog summary, .scan-source summary { cursor: pointer; color: var(--green); }
+#scan-dialog summary, .scan-source summary { cursor: pointer; color: var(--link); }
 #scan-status, #scan-warning, .scan-source { margin-block: var(--space-2); overflow-wrap: anywhere; }
 #scan-dialog .row-actions { gap: var(--space-2); }
 #scan-dialog .import-heading { overflow-wrap: anywhere; }
