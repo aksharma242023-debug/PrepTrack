@@ -8,7 +8,7 @@ const html = read("index.html");
 const help = html.slice(html.indexOf('<section id="help"'), html.indexOf("</main>"));
 
 test("developer details stay in Help and out of academic views and print templates", () => {
-  const personal = /Amit Kumar|amitsharma8789|amitsharma11-tech|buildwithamitsharma/i;
+  const personal = /Amit Kumar|aksharma242023-debug|amitsharma11-tech|buildwithamitsharma/i;
   assert.match(help, /© 2026 Amit Kumar · PrepTrack/);
   assert.doesNotMatch(html.replace(help, "") + read("print.js"), personal);
   assert.match(html, /class="help-link" href="#help"/);
@@ -19,7 +19,7 @@ test("developer details stay in Help and out of academic views and print templat
 test("professional links are isolated and feedback emails carry only a subject", () => {
   const profiles = [...help.matchAll(/<a href="(https:[^"]+)"([^>]*)>/g)];
   assert.deepEqual(profiles.map(m => m[1]), [
-    "https://github.com/amitsharma8789", "https://www.linkedin.com/in/amitsharma11-tech"
+    "https://github.com/aksharma242023-debug", "https://www.linkedin.com/in/amitsharma11-tech"
   ]);
   for (const [, , attrs] of profiles) {
     assert.match(attrs, /target="_blank"/);

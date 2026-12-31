@@ -34,7 +34,7 @@ All screenshots use synthetic records. [View the mobile dashboard](./docs/mobile
 
 ## Run locally
 
-Download and extract the project or use an existing checkout. Keep the `vendor` directory intact. In a terminal, open the folder containing `index.html`. Start a static server with Python 3 or your editor’s local preview tool.
+Download and extract the project or use an existing checkout. With repository access, you can also run `git clone https://github.com/aksharma242023-debug/PrepTrack.git` and then `cd PrepTrack`. Keep the `vendor` directory intact. In a terminal, open the folder containing `index.html`. Start a static server with Python 3 or your editor’s local preview tool.
 
 **Windows**
 
@@ -81,7 +81,7 @@ The [detailed guide](./GUIDE.md) explains the data model, topic matching, rankin
 
 Created by **Amit Kumar**, a B.Tech Computer Science & Engineering student at Quantum University, India.
 
-[GitHub](https://github.com/amitsharma8789) · [LinkedIn](https://www.linkedin.com/in/amitsharma11-tech) · [buildwithamitsharma@gmail.com](mailto:buildwithamitsharma@gmail.com)
+[GitHub](https://github.com/aksharma242023-debug) · [LinkedIn](https://www.linkedin.com/in/amitsharma11-tech) · [buildwithamitsharma@gmail.com](mailto:buildwithamitsharma@gmail.com)
 
 Use **Help & About** for [issue reports](mailto:buildwithamitsharma@gmail.com?subject=PrepTrack%20issue%20report) and [improvement suggestions](mailto:buildwithamitsharma@gmail.com?subject=PrepTrack%20improvement%20suggestion). Report security concerns privately using [SECURITY.md](./SECURITY.md).
 

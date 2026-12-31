@@ -6,19 +6,18 @@
 
 ### Release gates
 
-- Confirm the owner and authenticated repository state. Review author and committer identities across all history before any upload. Never rewrite history or upload without approval.
-- After approval for a private repository, verify its visibility, default branch, license recognition, image rendering and links. Public visibility needs separate approval.
+- The approved private review target is `aksharma242023-debug/PrepTrack` on `main`. Confirm the active account and repository visibility before future pushes. Keep the repository private until separate public release approval.
 - For any future hosting, verify the PDF/OCR workers, notices, [font source archive](./THIRD_PARTY.md#liberation-sans-source), backup transfer, mobile layouts and print downloads. Publish the official release only after hosted verification passes.
 - Only the four reviewed synthetic PNGs in docs are allowed through the image ignore rules. Preserve the approved SVG and the vendor source notices.
 
 ### Earlier v0.6 work
- No deployment or publishing. Checkpoints from 6e43dfd are 065e136 for functionality, 526dbb9 for the shell and 9033544 for application views. Find the verification commit with `git log -1 --oneline --grep="Verify PrepTrack v0.6"`.
+Checkpoints from 9ccfdd7 are 1b1fd6c for functionality, 6236407 for the shell and 21155e4 for application views. Find the verification commit with `git log -1 --oneline --grep="Verify PrepTrack v0.6"`.
 
 ## Help & About and release preparation
 
 The sidebar utility opens `#help` using the existing hash router. Direct navigation also works before workspace creation. The `#backup` shortcut opens Settings and focuses the existing export button in a saved workspace. Hide the shortcut in setup and demo mode. The single `appVersion` value in app.js populates both version labels.
 
-Developer details belong only in Help inside the app. Amit Kumar, Creator & Developer, studies B.Tech Computer Science & Engineering at Quantum University, India. Use [GitHub](https://github.com/amitsharma8789), [LinkedIn](https://www.linkedin.com/in/amitsharma11-tech) and [buildwithamitsharma@gmail.com](mailto:buildwithamitsharma@gmail.com). Issue reports and suggestions open separate subject-only drafts. Never attach student data automatically.
+Developer details belong only in Help inside the app. Amit Kumar, Creator & Developer, studies B.Tech Computer Science & Engineering at Quantum University, India. Use [GitHub](https://github.com/aksharma242023-debug), [LinkedIn](https://www.linkedin.com/in/amitsharma11-tech) and [buildwithamitsharma@gmail.com](mailto:buildwithamitsharma@gmail.com). Issue reports and suggestions open separate subject-only drafts. Never attach student data automatically.
 
 Privacy wording follows import.js reading file bytes through the local PDF.js module and ocr.js passing images to a bundled worker with local core and language paths. Original documents stay outside workspace JSON. Saved text and notes can be sensitive. The browser profile and origin still determine localStorage access. No schema changes.
 
@@ -30,7 +29,7 @@ The [MIT License](./LICENSE) covers PrepTrack's own code. Keep [THIRD_PARTY.md](
 
 External profile destinations were checked as links. No message was sent. Physical phones, other browser engines, live email handlers, native printers and hosted distribution remain unverified. No publication or deployment.
 
-## Appearance refinement after 8c50285
+## Appearance refinement after 3bf3446
 
 The academic schema and logic are unchanged. The independent `preptrack.appearance` key contains `{"mode":"light","palette":"olive"}` by default. Other modes are dark and system. The five swatches in order are Forest Olive, Graphite, Lavender, Ocean and Amber. No preferences enter a workspace backup. Reset appearance writes defaults. Reset workspace removes only academic data. Invalid values fall back as a pair and blocked writes keep changes live for the page.
 
@@ -146,11 +145,11 @@ The app validates JSON before loading or restoring it and prunes references to m
 
 ## Redesigned views
 
-Built on shell checkpoint 526dbb9. The dashboard in overview.js derives the next paper, current study session, preparation measures and actionable links from workspace records. views.css brings the exam, subject, analysis, preparation and document screens together. Review lists start short, with further rows available on request. Import controls collapse once there is an editable draft. Reopen them to change the source. The confirmation action stays visible on taller screens.
+Built on shell checkpoint 6236407. The dashboard in overview.js derives the next paper, current study session, preparation measures and actionable links from workspace records. views.css brings the exam, subject, analysis, preparation and document screens together. Review lists start short, with further rows available on request. Import controls collapse once there is an editable draft. Reopen them to change the source. The confirmation action stays visible on taller screens.
 
 ## Design system and shell
 
-Stage E checkpoint 065e136. design.css extends shared tokens and responsive controls. Sidebar routes and keyboard focus are preserved, with original inline SVG icons and a mobile disclosure menu at 50rem. Checked the shell in isolated Edge at 1366 and 375 pixels. Page layouts follow in 9033544.
+Stage E checkpoint 1b1fd6c. design.css extends shared tokens and responsive controls. Sidebar routes and keyboard focus are preserved, with original inline SVG icons and a mobile disclosure menu at 50rem. Checked the shell in isolated Edge at 1366 and 375 pixels. Page layouts follow in 21155e4.
 
 ## Stage E functionality
 
@@ -198,7 +197,7 @@ The earlier v0.5.4 benchmark below predates graph scheduling. The new implementa
 
 ## Stage C verification and handoff
 
-- Stage B was clean at `f54e964` and all 49 prior tests passed before implementation. The full Node suite now has 63 passing tests, including 14 [OCR tests](./tests/ocr.test.js). Browser-only checks ran separately with a temporary Edge driver outside Git.
+- Stage B was clean at `8087287` and all 49 prior tests passed before implementation. The full Node suite now has 63 passing tests, including 14 [OCR tests](./tests/ocr.test.js). Browser-only checks ran separately with a temporary Edge driver outside Git.
 - `readDocuments` groups a selection of photos as one source. Each PDF remains separate. `extractPdf` first tries the selectable text layer. Blank pages and image-backed short headers go to `scanPdfPage`. A wholly selectable paper keeps the original layout parser. Mixed documents pass reviewed page text in order, so they lose coordinate-based table and indentation hints.
 - Page edits use fractional crops after EXIF and PDF orientation, followed by manual quarter turns. Split uses the visible midpoint. The longest OCR side is capped at 2,600 pixels. Optional grayscale contrast uses a reduced background copy to compensate for shadows. Automatic skew adjustment is enabled. For missing or incorrect orientation metadata, check and rotate manually. A full source image may still be decoded before scaling. Many camera photos or scans can consume substantial memory.
 - `localReader` starts a single worker on demand and follows the pinned Tesseract.js worker messages. Recheck the protocol on dependency upgrades. Only the selected SIMD or fallback core and local English model are needed. `recognizePages` uses asynchronous calls in sequence. Cancellation terminates the worker, skips late responses and keeps completed text. Retry commits only a successful replacement. Canvas buffers and bitmaps are released after processing. Files, thumbnails and OCR flags stay with the draft until it is closed.
