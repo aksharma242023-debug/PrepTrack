@@ -6,7 +6,8 @@
 
 ### Release gates
 
-- The approved private review target is `aksharma242023-debug/PrepTrack` on `main`. Confirm the active account and repository visibility before future pushes. Keep the repository private until separate public release approval.
+- Repository visibility, deployment and the official release are separate decisions. The public source repository is `aksharma242023-debug/PrepTrack` on `main`. Keep the v1.0.0 tag and release pending until hosted verification and release approval.
+- For a local deployment check, run `node scripts/build-static.mjs` and serve only `dist/` on a disposable port. Vercel uses the same command with the Other preset. After reviewing changes to bundled dependencies, update `scripts/vendor-files.txt` to match the approved vendor paths. Never copy the project root into the deployment.
 - For any future hosting, verify the PDF/OCR workers, notices, [font source archive](./THIRD_PARTY.md#liberation-sans-source), backup transfer, mobile layouts and print downloads. Publish the official release only after hosted verification passes.
 - Only the four reviewed synthetic PNGs in docs are allowed through the image ignore rules. Preserve the approved SVG and the vendor source notices.
 

@@ -20,6 +20,8 @@ preptrack-workspace*.json
 *.sqlite*
 *.bak
 *.json
+!/vercel.json
+/dist/
 
 # Only these reviewed synthetic screenshots belong in the public guide.
 !/docs/dashboard.png
